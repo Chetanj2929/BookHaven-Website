@@ -113,7 +113,9 @@
         if (BookHavenAdmin.isAdminUser(user)) {
           location.href = new URLSearchParams(location.search).get('next') || 'admin.html';
         }
-      } catch { /* fall through to the login form */ }
+      } catch {
+        BookHavenAdmin.tokens.clear();
+      }
     }
   })();
 
@@ -150,7 +152,10 @@
       const next = new URLSearchParams(location.search).get('next');
       location.href = next || 'admin.html';
     } catch (err) {
-      if (err.code === 'AUTHENTICATION_REQUIRED' || err.status === 401 || err.status === 400) {
+      if (err.message && err.message.toLowerCase().includes('token')) {
+        BookHavenAdmin.tokens.clear();
+        showError('Incorrect email or password.');
+      } else if (err.code === 'AUTHENTICATION_REQUIRED' || err.status === 401 || err.status === 400) {
         showError('Incorrect email or password.');
       } else if (err.code === 'NETWORK_ERROR') {
         showError('Could not reach the server. Check your connection and try again.');

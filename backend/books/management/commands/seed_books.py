@@ -86,6 +86,7 @@ class Command(BaseCommand):
         books_updated = 0
         for data in BOOKS_DATA:
             book_id = data.pop('id')
+            data.setdefault('stock', 15)
             book, created = Book.objects.update_or_create(
                 id=book_id,
                 defaults=data,
