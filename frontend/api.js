@@ -24,7 +24,7 @@
       // Backend runs on port 8000 by default (python manage.py runserver)
       return 'http://127.0.0.1:8000/api';
     }
-    return 'https://bookhaven-website.onrender.com/api';
+    return 'https://bookhaven-api-4qge.onrender.com/api';
   };
 
   let API_BASE = getApiBase();
