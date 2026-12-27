@@ -6,8 +6,10 @@ WhiteNoise static files, CORS, JWT/Clerk authentication, and low-resource enviro
 """
 
 import os
+import warnings
 from pathlib import Path
 from datetime import timedelta
+from django.core.exceptions import ImproperlyConfigured
 import dj_database_url
 from dotenv import load_dotenv
 
@@ -17,16 +19,21 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / '.env')
 
 # ─── Core Security ────────────────────────────────────────────────────────────
-SECRET_KEY = os.getenv(
-    'SECRET_KEY',
-    'django-insecure-bookhaven-dev-secret-key-change-in-production-xyz123'
-)
+_DEV_DEFAULT_SECRET_KEY = 'django-insecure-bookhaven-dev-secret-key-change-in-production-xyz123'
+SECRET_KEY = os.getenv('SECRET_KEY', _DEV_DEFAULT_SECRET_KEY)
 
 DEBUG = os.getenv('DEBUG', 'False').lower() in ('true', '1', 'yes')
 
-if not DEBUG and SECRET_KEY == 'django-insecure-bookhaven-dev-secret-key-change-in-production-xyz123':
-    # Allow deployment checks to complete, but emit standard warning in check --deploy
-    pass
+if not DEBUG and SECRET_KEY == _DEV_DEFAULT_SECRET_KEY:
+    if os.getenv('RENDER') or os.getenv('ENFORCE_SECRET_KEY', '').lower() in ('true', '1', 'yes'):
+        raise ImproperlyConfigured(
+            'SECRET_KEY environment variable must be set to a strong unique value in production.'
+        )
+    warnings.warn(
+        'SECRET_KEY is using the insecure development fallback while DEBUG=False. '
+        'Set SECRET_KEY in your environment before deploying to production.',
+        RuntimeWarning,
+    )
 
 # ─── Hosts & Domains ──────────────────────────────────────────────────────────
 raw_allowed_hosts = os.getenv('ALLOWED_HOSTS', '')
@@ -76,12 +83,12 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
-    # XFrameOptionsMiddleware removed — it blocks Razorpay's iframe checkout popup.
-    # Razorpay loads its payment UI inside an iframe which needs X-Frame-Options: ALLOWALL.
+    'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
-# Allow Razorpay and other payment gateway iframes to load
-X_FRAME_OPTIONS = 'ALLOWALL'
+# SAMEORIGIN protects against clickjacking while permitting same-origin framing;
+# Razorpay Checkout loads inside Razorpay's iframe on our page, not vice versa.
+X_FRAME_OPTIONS = 'SAMEORIGIN'
 
 ROOT_URLCONF = 'bookhaven.urls'
 
@@ -122,7 +129,7 @@ elif os.getenv('DB_ENGINE') == 'django.db.backends.mysql':
             'ENGINE': 'django.db.backends.mysql',
             'NAME': os.getenv('DB_NAME', 'bookhaven_db'),
             'USER': os.getenv('DB_USER', 'bookhaven_user'),
-            'PASSWORD': os.getenv('DB_PASSWORD', 'BookHaven@2026'),
+            'PASSWORD': os.getenv('DB_PASSWORD', ''),
             'HOST': os.getenv('DB_HOST', '127.0.0.1'),
             'PORT': os.getenv('DB_PORT', '3306'),
         }
@@ -157,11 +164,15 @@ USE_I18N = True
 USE_TZ = True
 
 # ─── Static & Media Files (WhiteNoise) ─────────────────────────────────────────
+FRONTEND_DIR = BASE_DIR.parent / 'frontend'
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
-STATICFILES_DIRS = [BASE_DIR.parent / 'frontend']
-WHITENOISE_ROOT = BASE_DIR.parent / 'frontend'
-WHITENOISE_INDEX_FILE = True
+if FRONTEND_DIR.is_dir():
+    STATICFILES_DIRS = [FRONTEND_DIR]
+    WHITENOISE_ROOT = FRONTEND_DIR
+    WHITENOISE_INDEX_FILE = True
+else:
+    STATICFILES_DIRS = []
 
 STORAGES = {
     "default": {
@@ -196,6 +207,7 @@ DEFAULT_ORIGINS = [
     'http://localhost:8080',
     'http://127.0.0.1:8080',
     'https://chetanj2929.github.io',
+    'https://book-haven-website-tau.vercel.app',
     'https://bookhaven-website.onrender.com',
 ]
 
@@ -214,7 +226,7 @@ if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_CONTENT_TYPE_NOSNIFF = True
-    X_FRAME_OPTIONS = 'DENY'
+    X_FRAME_OPTIONS = 'SAMEORIGIN'
     SECURE_HSTS_SECONDS = int(os.getenv('SECURE_HSTS_SECONDS', '31536000'))
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_HSTS_PRELOAD = True
@@ -232,7 +244,7 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': (
         'rest_framework.permissions.IsAuthenticatedOrReadOnly',
     ),
-    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
+    'DEFAULT_PAGINATION_CLASS': 'bookhaven.pagination.StandardResultsSetPagination',
     'PAGE_SIZE': 50,
     'DEFAULT_THROTTLE_CLASSES': (
         'rest_framework.throttling.AnonRateThrottle',
@@ -247,8 +259,8 @@ REST_FRAMEWORK = {
 
 # ─── JWT Settings ─────────────────────────────────────────────────────────────
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(days=7),
-    'REFRESH_TOKEN_LIFETIME': timedelta(days=60),
+    'ACCESS_TOKEN_LIFETIME': timedelta(hours=2),
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=30),
     'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATION': True,
     'AUTH_HEADER_TYPES': ('Bearer',),

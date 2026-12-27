@@ -1,3 +1,4 @@
+from decimal import Decimal, ROUND_HALF_UP
 from django.db import models
 
 
@@ -40,8 +41,8 @@ class Book(models.Model):
 
     @property
     def ebook_price(self):
-        """eBook is 40% cheaper."""
-        return round(self.price * 0.6)
+        """eBook is 40% cheaper, rounded half-up to match JS Math.round."""
+        return int((Decimal(self.price) * Decimal('0.6')).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
 
 
 class TrendingBook(models.Model):

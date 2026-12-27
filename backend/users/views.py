@@ -1,18 +1,19 @@
+from django.contrib.auth import get_user_model
 from rest_framework import status
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.views import TokenRefreshView
 
-from .models import User
 from .serializers import (
     UserRegistrationSerializer,
     UserLoginSerializer,
     UserProfileSerializer,
     UserUpdateSerializer,
 )
-from .clerk_auth import ClerkJWTAuthentication
+from .clerk_auth import ClerkJWTAuthentication, ClerkJWKSUnavailableError
 
 
 def get_tokens_for_user(user):
@@ -26,6 +27,7 @@ def get_tokens_for_user(user):
 
 class RegisterView(APIView):
     """POST /api/auth/register/ — Create new user account."""
+    authentication_classes = []
     permission_classes = [AllowAny]
 
     def post(self, request):
@@ -35,54 +37,47 @@ class RegisterView(APIView):
         tokens = get_tokens_for_user(user)
         profile = UserProfileSerializer(user).data
         return Response({
-            'message': f'Welcome to BookHaven, {user.get_display_name()}! 🎉',
+            'message': f'Welcome to BookHaven, {user.get_display_name()}!',
             'user': profile,
             **tokens,
         }, status=status.HTTP_201_CREATED)
 
 
-from django.contrib.auth import login as django_login
-
 class LoginView(APIView):
-    """POST /api/auth/login/ — Authenticate and return JWT tokens."""
+    """POST /api/auth/login/ — Authenticate and return JWT tokens (stateless API)."""
+    authentication_classes = []
     permission_classes = [AllowAny]
 
     def post(self, request):
         serializer = UserLoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.validated_data['user']
-        django_login(request, user)
         tokens = get_tokens_for_user(user)
         profile = UserProfileSerializer(user).data
         return Response({
-            'message': f'Welcome back, {user.get_display_name()}! 👋',
+            'message': f'Welcome back, {user.get_display_name()}!',
             'user': profile,
             **tokens,
         })
 
 
-from django.contrib.auth import logout as django_logout
-
 class LogoutView(APIView):
-    """POST /api/auth/logout/ — Blacklist refresh token and clear session.
+    """POST /api/auth/logout/ — Blacklist refresh token.
 
-    Uses AllowAny so this endpoint works even when the access token has already
-    expired — which is the common case when a user returns after a long gap.
-    The refresh token in the body is what gets blacklisted; no sensitive data
-    is exposed by allowing unauthenticated access here.
+    Uses AllowAny so expired access tokens do not block logout.
     """
+    authentication_classes = []
     permission_classes = [AllowAny]
 
     def post(self, request):
-        django_logout(request)
-        try:
-            refresh_token = request.data.get('refresh')
-            if refresh_token:
-                token = RefreshToken(refresh_token)
+        refresh_token = request.data.get('refresh') if isinstance(request.data, dict) else None
+        if isinstance(refresh_token, str) and refresh_token.strip():
+            try:
+                token = RefreshToken(refresh_token.strip())
                 token.blacklist()
-            return Response({'message': 'Logged out successfully! 👋'})
-        except TokenError:
-            return Response({'message': 'Logged out.'})
+            except TokenError:
+                return Response({'message': 'Logged out.'})
+        return Response({'message': 'Logged out successfully!'})
 
 
 class ProfileView(APIView):
@@ -90,77 +85,60 @@ class ProfileView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        serializer = UserProfileSerializer(request.user)
-        return Response(serializer.data)
+        return Response(UserProfileSerializer(request.user).data)
 
     def put(self, request):
-        serializer = UserUpdateSerializer(
-            request.user, data=request.data, partial=True
-        )
+        serializer = UserUpdateSerializer(request.user, data=request.data, partial=True)
         if serializer.is_valid():
             serializer.save()
             return Response(UserProfileSerializer(request.user).data)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        return Response(
+            {'success': False, 'error': {'code': 'VALIDATION_ERROR', 'message': 'Invalid profile data.', 'details': serializer.errors}},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
 
 
-class GoogleAuthView(APIView):
-    """POST /api/auth/google/ — Simulate Google OAuth (placeholder)."""
+class SafeTokenRefreshView(TokenRefreshView):
+    """POST /api/auth/token/refresh/ — Return clean 401 instead of 500 if user was deleted."""
+    authentication_classes = []
     permission_classes = [AllowAny]
 
-    def post(self, request):
-        from django.conf import settings
-        if not settings.DEBUG:
-            return Response({'detail': 'Google OAuth is not available in this environment.'}, status=status.HTTP_403_FORBIDDEN)
-        # In production, verify Google ID token here.
-        # For now, create/get a demo user.
-        email = request.data.get('email', 'google.user@gmail.com')
-        name = request.data.get('name', 'Google User')
-
-        user, created = User.objects.get_or_create(
-            email=email,
-            defaults={
-                'username': email.split('@')[0],
-                'name': name,
-            }
-        )
-        if created:
-            user.set_unusable_password()
-            user.save()
-
-        tokens = get_tokens_for_user(user)
-        profile = UserProfileSerializer(user).data
-        return Response({
-            'message': f'Welcome, {user.get_display_name()}! 🎉',
-            'user': profile,
-            **tokens,
-        })
+    def post(self, request, *args, **kwargs):
+        UserModel = get_user_model()
+        try:
+            return super().post(request, *args, **kwargs)
+        except UserModel.DoesNotExist:
+            return Response(
+                {
+                    'success': False,
+                    'error': {
+                        'code': 'AUTHENTICATION_REQUIRED',
+                        'message': 'Token is invalid or user no longer exists.',
+                        'details': None,
+                    },
+                },
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
 
 
 class ClerkSyncView(APIView):
     """
     POST /api/auth/clerk-sync/
-
-    Called by api.js immediately after a successful Clerk sign-in.
-    Accepts the raw Clerk session JWT, verifies it, and either finds
-    or creates the corresponding Django User.  Returns the user profile
-    plus a simplejwt access/refresh pair so that all other Django API
-    endpoints (orders, cart, reviews…) keep working without modification.
-
-    Request body:
-        { "clerk_token": "<Clerk session JWT>" }
-
-    Response:
-        { "message": "…", "user": {…}, "access": "…", "refresh": "…" }
+    Accepts a Clerk session JWT, verifies it via Clerk JWKS, and returns
+    the matching Django profile plus a simplejwt access/refresh pair.
     """
+    authentication_classes = []
     permission_classes = [AllowAny]
 
     def post(self, request):
-        clerk_token = request.data.get('clerk_token', '').strip()
+        raw_token = request.data.get('clerk_token', '') if isinstance(request.data, dict) else ''
+        clerk_token = raw_token.strip() if isinstance(raw_token, str) else ''
         if not clerk_token:
-            return Response({'detail': 'clerk_token is required.'}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {'success': False, 'error': {'code': 'VALIDATION_ERROR', 'message': 'clerk_token is required.', 'details': None}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
-        # Re-use ClerkJWTAuthentication to verify and resolve the user.
-        # We build a fake request object so we can call authenticate() directly.
         class _FakeRequest:
             def __init__(self, token):
                 self.META = {'HTTP_AUTHORIZATION': f'Bearer {token}'}
@@ -168,17 +146,28 @@ class ClerkSyncView(APIView):
         authenticator = ClerkJWTAuthentication()
         try:
             result = authenticator.authenticate(_FakeRequest(clerk_token))
+        except ClerkJWKSUnavailableError as exc:
+            return Response(
+                {'success': False, 'error': {'code': 'SERVICE_UNAVAILABLE', 'message': str(exc.detail), 'details': None}},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
         except Exception as exc:
-            return Response({'detail': str(exc)}, status=status.HTTP_401_UNAUTHORIZED)
+            return Response(
+                {'success': False, 'error': {'code': 'AUTHENTICATION_REQUIRED', 'message': str(exc), 'details': None}},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
 
         if result is None:
-            return Response({'detail': 'Invalid or non-Clerk token.'}, status=status.HTTP_401_UNAUTHORIZED)
+            return Response(
+                {'success': False, 'error': {'code': 'AUTHENTICATION_REQUIRED', 'message': 'Invalid or non-Clerk token.', 'details': None}},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
 
         user, _ = result
         tokens = get_tokens_for_user(user)
         profile = UserProfileSerializer(user).data
         return Response({
-            'message': f'Welcome, {user.get_display_name()}! 🎉',
+            'message': f'Welcome, {user.get_display_name()}!',
             'user': profile,
             **tokens,
         })

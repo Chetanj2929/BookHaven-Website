@@ -1,5 +1,5 @@
 import uuid
-from django.db import models
+from django.db import IntegrityError, models, transaction
 from django.conf import settings
 from books.models import Book
 
@@ -15,7 +15,7 @@ class Cart(models.Model):
 
     @property
     def total(self):
-        return sum(item.subtotal for item in self.items.all())
+        return sum(item.subtotal for item in self.items.select_related('book').all())
 
     @property
     def item_count(self):
@@ -59,7 +59,13 @@ class Order(models.Model):
         ('refunded',   'Refunded'),
     ]
 
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='orders')
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='orders',
+    )
     tracking_id = models.CharField(max_length=20, unique=True, editable=False)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='confirmed')
     total = models.PositiveIntegerField(help_text='Total in INR')
@@ -74,12 +80,22 @@ class Order(models.Model):
         ordering = ['-created_at']
 
     def __str__(self):
-        return f"Order #{self.tracking_id} — {self.user.email}"
+        return f"Order #{self.tracking_id} — {self.user.email if self.user else 'Deleted User'}"
 
     def save(self, *args, **kwargs):
         if not self.tracking_id:
-            self.tracking_id = 'BH' + uuid.uuid4().hex[:8].upper()
-        super().save(*args, **kwargs)
+            for attempt in range(5):
+                self.tracking_id = 'BH' + uuid.uuid4().hex[:8].upper()
+                try:
+                    # Nested atomic savepoint prevents IntegrityError from poisoning
+                    # an outer transaction.atomic() block on PostgreSQL.
+                    with transaction.atomic():
+                        return super().save(*args, **kwargs)
+                except IntegrityError:
+                    if attempt == 4:
+                        raise
+                    self.tracking_id = ''
+        return super().save(*args, **kwargs)
 
 
 class OrderItem(models.Model):
@@ -100,6 +116,7 @@ class OrderItem(models.Model):
     def subtotal(self):
         return self.unit_price * self.quantity
 
+
 class Wishlist(models.Model):
     """Wishlist for a logged-in user."""
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='wishlist')
@@ -107,6 +124,7 @@ class Wishlist(models.Model):
 
     def __str__(self):
         return f"Wishlist — {self.user.email}"
+
 
 class WishlistItem(models.Model):
     wishlist = models.ForeignKey(Wishlist, on_delete=models.CASCADE, related_name='items')
@@ -118,4 +136,3 @@ class WishlistItem(models.Model):
 
     def __str__(self):
         return f"{self.book.title} in {self.wishlist}"
-

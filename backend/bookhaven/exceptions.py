@@ -7,6 +7,16 @@ from django.conf import settings
 logger = logging.getLogger(__name__)
 
 
+def _extract_detail(data, fallback):
+    if isinstance(data, dict) and data.get('detail'):
+        return str(data['detail'])
+    if isinstance(data, list) and data:
+        return str(data[0])
+    if isinstance(data, str) and data.strip():
+        return data.strip()
+    return fallback
+
+
 def bookhaven_exception_handler(exc, context):
     """
     Custom DRF exception handler returning uniform JSON error structure:
@@ -19,9 +29,7 @@ def bookhaven_exception_handler(exc, context):
         }
     }
     """
-    # Call REST framework's default exception handler first to get the standard response.
     response = exception_handler(exc, context)
-
     view_name = context.get('view').__class__.__name__ if context.get('view') else 'UnknownView'
 
     if response is not None:
@@ -35,22 +43,21 @@ def bookhaven_exception_handler(exc, context):
             details = response.data
         elif response.status_code == status.HTTP_401_UNAUTHORIZED:
             error_code = 'AUTHENTICATION_REQUIRED'
-            message = response.data.get('detail', 'Authentication credentials were not provided or are invalid.')
+            message = _extract_detail(response.data, 'Authentication credentials were not provided or are invalid.')
         elif response.status_code == status.HTTP_403_FORBIDDEN:
             error_code = 'PERMISSION_DENIED'
-            message = response.data.get('detail', 'You do not have permission to perform this action.')
+            message = _extract_detail(response.data, 'You do not have permission to perform this action.')
         elif response.status_code == status.HTTP_404_NOT_FOUND:
             error_code = 'NOT_FOUND'
-            message = response.data.get('detail', 'The requested resource was not found.')
+            message = _extract_detail(response.data, 'The requested resource was not found.')
         elif response.status_code == status.HTTP_405_METHOD_NOT_ALLOWED:
             error_code = 'METHOD_NOT_ALLOWED'
-            message = response.data.get('detail', f'Method not allowed on this endpoint.')
+            message = _extract_detail(response.data, 'Method not allowed on this endpoint.')
         elif response.status_code == status.HTTP_429_TOO_MANY_REQUESTS:
             error_code = 'RATE_LIMITED'
-            message = response.data.get('detail', 'Request was throttled. Please slow down.')
+            message = _extract_detail(response.data, 'Request was throttled. Please slow down.')
         else:
-            if isinstance(response.data, dict) and 'detail' in response.data:
-                message = str(response.data['detail'])
+            message = _extract_detail(response.data, message)
 
         response.data = {
             'success': False,
@@ -63,10 +70,9 @@ def bookhaven_exception_handler(exc, context):
         return response
 
     # Unhandled exception (500)
-    logger.exception(f"Unhandled exception in API view {view_name}: {exc}")
-    
+    logger.exception("Unhandled exception in API view %s: %s", view_name, exc)
     error_message = str(exc) if getattr(settings, 'DEBUG', False) else 'An unexpected error occurred. Please try again later.'
-    
+
     return Response(
         {
             'success': False,

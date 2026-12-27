@@ -1,11 +1,5 @@
 /* =========================================================================
    BookHaven Admin — API layer
-   =========================================================================
-   Handles auth (JWT access/refresh), token refresh-on-401, and every
-   request the admin console makes. Import this before admin-login.js /
-   the inline script in admin.html.
-
-   CONFIGURE THIS: point API_BASE at your Django backend.
    ========================================================================= */
 
 const BookHavenAdmin = (() => {
@@ -13,10 +7,9 @@ const BookHavenAdmin = (() => {
     if (window.BOOKHAVEN_API_BASE) return window.BOOKHAVEN_API_BASE.replace(/\/+$/, '');
     if (window.BOOKHAVEN_API_URL) return window.BOOKHAVEN_API_URL.replace(/\/+$/, '');
     if (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
-      // Backend runs on port 8000 by default (python manage.py runserver)
       return 'http://127.0.0.1:8000/api';
     }
-    return 'https://bookhaven-website.onrender.com/api';
+    return 'https://bookhaven-api-4qge.onrender.com/api';
   };
 
   let API_BASE = getApiBase();
@@ -27,17 +20,6 @@ const BookHavenAdmin = (() => {
     user: 'bh_admin_user',
   };
 
-  /* ---------------------------------------------------------------------
-     Token storage
-     NOTE ON SECURITY: tokens live in localStorage here so a reload keeps
-     the admin signed in. localStorage is readable by any script on the
-     page, so it's only as safe as your protection against XSS. For a
-     hardened production setup, prefer having Django set the refresh
-     token as an HttpOnly, Secure, SameSite=Strict cookie and keep only
-     the short-lived access token in memory. That requires a small
-     backend change (see ADMIN_BACKEND_GUIDE.md) — this file works either
-     way; swap the storage functions below if you make that change.
-     --------------------------------------------------------------------- */
   const tokens = {
     getAccess: () => localStorage.getItem(STORAGE.access),
     getRefresh: () => localStorage.getItem(STORAGE.refresh),
@@ -72,44 +54,53 @@ const BookHavenAdmin = (() => {
     const refresh = tokens.getRefresh();
     if (!refresh) throw new ApiError('No refresh token', 'NO_REFRESH', 401);
 
-    // Coalesce concurrent refreshes into a single request.
     if (!refreshPromise) {
-      refreshPromise = fetch(`${API_BASE}/auth/token/refresh/`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refresh }),
-      })
-        .then(async (res) => {
-          if (!res.ok) throw new ApiError('Session expired', 'AUTHENTICATION_REQUIRED', res.status);
-          const data = await res.json();
-          tokens.set(data.access, null, null);
-          return data.access;
-        })
+      refreshPromise = (async () => {
+        const opts = {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh }),
+        };
+        let res;
+        try {
+          res = await fetch(`${API_BASE}/auth/token/refresh/`, opts);
+        } catch (networkErr) {
+          const altPort = API_BASE.includes(':8001') ? [':8001', ':8000'] : (API_BASE.includes(':8000') ? [':8000', ':8001'] : null);
+          if (!altPort) throw networkErr;
+          const altBase = API_BASE.replace(altPort[0], altPort[1]);
+          res = await fetch(`${altBase}/auth/token/refresh/`, opts);
+          API_BASE = altBase;
+        }
+        if (!res.ok) throw new ApiError('Session expired', 'AUTHENTICATION_REQUIRED', res.status);
+        const data = await res.json().catch(() => ({}));
+        if (!data || !data.access) throw new ApiError('Session expired', 'AUTHENTICATION_REQUIRED', res.status);
+        tokens.set(data.access, data.refresh || null, null);
+        return data.access;
+      })()
         .finally(() => { refreshPromise = null; });
     }
     return refreshPromise;
   }
 
-  /**
-   * Core fetch wrapper: attaches the bearer token, retries once after a
-   * silent token refresh on 401, and normalizes errors to the shape
-   * described in API.md ({ success:false, error:{ code, message } }).
-   */
   async function apiFetch(path, options = {}, _retried = false) {
+    const { skipAuth = false, ...fetchOptions } = options;
     const url = path.startsWith('http') ? path : `${API_BASE}${path}`;
-    const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
-    const access = tokens.getAccess();
-    if (access) headers.Authorization = `Bearer ${access}`;
+    const headers = { 'Content-Type': 'application/json', ...(fetchOptions.headers || {}) };
+    if (!skipAuth) {
+      const access = tokens.getAccess();
+      if (access) headers.Authorization = `Bearer ${access}`;
+    }
 
     let res;
     try {
-      res = await fetch(url, { ...options, headers });
+      res = await fetch(url, { ...fetchOptions, headers });
     } catch (networkErr) {
-      if (API_BASE.includes(':8001')) {
+      const altPort = API_BASE.includes(':8001') ? [':8001', ':8000'] : (API_BASE.includes(':8000') ? [':8000', ':8001'] : null);
+      if (altPort) {
         try {
-          const altUrl = url.replace(':8001', ':8000');
-          res = await fetch(altUrl, { ...options, headers });
-          API_BASE = API_BASE.replace(':8001', ':8000');
+          const altUrl = url.replace(altPort[0], altPort[1]);
+          res = await fetch(altUrl, { ...fetchOptions, headers });
+          API_BASE = API_BASE.replace(altPort[0], altPort[1]);
         } catch {
           throw new ApiError('Could not reach the server. Check your connection.', 'NETWORK_ERROR', 0);
         }
@@ -118,7 +109,7 @@ const BookHavenAdmin = (() => {
       }
     }
 
-    if (res.status === 401 && !_retried && tokens.getRefresh()) {
+    if (!skipAuth && res.status === 401 && !_retried && tokens.getRefresh()) {
       try {
         await refreshAccessToken();
         return apiFetch(path, options, true);
@@ -136,23 +127,23 @@ const BookHavenAdmin = (() => {
 
     if (!res.ok) {
       const err = body?.error;
-      if (res.status === 401) { tokens.clear(); redirectToLogin(); }
+      if (!skipAuth && res.status === 401) { tokens.clear(); redirectToLogin(); }
       throw new ApiError(
         err?.message || body?.detail || `Request failed (${res.status})`,
         err?.code || (res.status === 403 ? 'PERMISSION_DENIED' : 'REQUEST_FAILED'),
         res.status,
-        // DRF field errors arrive as the body itself ({"field": ["msg"]}),
-        // not nested under body.error. Fall through to body when no err wrapper.
         err?.details || (!err && body && typeof body === 'object' ? body : undefined),
       );
     }
     return body;
   }
 
-  function redirectToLogin() {
+  function redirectToLogin(reason) {
     if (!location.pathname.endsWith('admin-login.html')) {
-      const next = encodeURIComponent(location.pathname + location.search);
-      location.href = `admin-login.html?next=${next}`;
+      const params = new URLSearchParams();
+      params.set('next', location.pathname + location.search);
+      if (reason) params.set('error', reason);
+      location.href = `admin-login.html?${params.toString()}`;
     }
   }
 
@@ -162,6 +153,7 @@ const BookHavenAdmin = (() => {
     const data = await apiFetch('/auth/login/', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
+      skipAuth: true,
     });
     tokens.set(data.access, data.refresh, data.user);
     return data.user;
@@ -171,7 +163,18 @@ const BookHavenAdmin = (() => {
     const refresh = tokens.getRefresh();
     try {
       if (refresh) {
-        await apiFetch('/auth/logout/', { method: 'POST', body: JSON.stringify({ refresh }) });
+        const opts = {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh }),
+        };
+        const url = `${API_BASE}/auth/logout/`;
+        try {
+          await fetch(url, opts);
+        } catch {
+          const altPort = API_BASE.includes(':8001') ? [':8001', ':8000'] : (API_BASE.includes(':8000') ? [':8000', ':8001'] : null);
+          if (altPort) await fetch(url.replace(altPort[0], altPort[1]), opts);
+        }
       }
     } catch { /* best effort — clear locally regardless */ }
     tokens.clear();
@@ -188,36 +191,35 @@ const BookHavenAdmin = (() => {
     return Boolean(tokens.getAccess() || tokens.getRefresh());
   }
 
-  /** True unless the backend explicitly marks the user as non-staff. */
+  /** Fail-closed: only explicit staff/superuser accounts may enter admin console. */
   function isAdminUser(user) {
-    if (!user) return false;
-    if (user.is_staff === false) return false;
-    if (user.role && String(user.role).toLowerCase() !== 'admin') return false;
-    return true;
+    if (!user || typeof user !== 'object') return false;
+    return user.is_staff === true || user.is_superuser === true;
   }
 
-  /** Call once at the top of every protected page. Redirects if not allowed. */
   async function requireAdmin() {
     if (!isAuthenticated()) { redirectToLogin(); return null; }
     try {
       const user = await fetchMe();
       if (!isAdminUser(user)) {
         tokens.clear();
-        alert('This account does not have admin access.');
-        redirectToLogin();
+        redirectToLogin('unauthorized');
         return null;
       }
       return user;
-    } catch (e) {
+    } catch {
       redirectToLogin();
       return null;
     }
   }
 
+  /* ---------------------------------- Stats ---------------------------------- */
+
+  const stats = {
+    get: () => apiFetch('/admin/stats/'),
+  };
+
   /* ---------------------------------- Books ---------------------------------- */
-  // GET /api/books/ is public and paginated but doesn't include admin-only
-  // fields (stock, cost, etc.) or out-of-stock filtering — the endpoints
-  // below are the admin-scoped equivalents. See ADMIN_BACKEND_GUIDE.md.
 
   const books = {
     list: (params = {}) => {
@@ -248,7 +250,6 @@ const BookHavenAdmin = (() => {
       return apiFetch(`/admin/reviews/${qs ? `?${qs}` : ''}`);
     },
     approve: (id) => apiFetch(`/admin/reviews/${id}/approve/`, { method: 'PATCH' }),
-    // Delete reuses the documented public endpoint (owner-or-admin).
     remove: (id) => apiFetch(`/reviews/${id}/`, { method: 'DELETE' }),
   };
 
@@ -265,6 +266,6 @@ const BookHavenAdmin = (() => {
 
   return {
     ApiError, apiFetch, login, logout, fetchMe, isAuthenticated, isAdminUser,
-    requireAdmin, tokens, books, orders, reviews, accounts,
+    requireAdmin, tokens, stats, books, orders, reviews, accounts,
   };
 })();

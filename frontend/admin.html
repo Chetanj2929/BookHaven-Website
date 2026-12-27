@@ -33,19 +33,13 @@
     color: var(--ink);
     -webkit-font-smoothing: antialiased;
   }
-  button, input, select { font: inherit; }
+  button, input, select, textarea { font: inherit; }
   .app { display: flex; min-height: 100vh; }
 
   /* Sidebar */
   .sidebar {
-    width: 240px;
-    flex-shrink: 0;
-    background: var(--ink);
-    color: rgba(237,231,216,0.85);
-    padding: 28px 18px;
-    display: flex;
-    flex-direction: column;
-    transition: transform .2s ease;
+    width: 240px; flex-shrink: 0; background: var(--ink); color: rgba(237,231,216,0.85);
+    padding: 28px 18px; display: flex; flex-direction: column; transition: transform .2s ease;
   }
   .brand { padding: 0 8px 28px; border-bottom: 1px solid rgba(237,231,216,0.12); margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; }
   .brand .mark { font-family: var(--font-serif); font-size: 1.4rem; font-weight: 600; color: #fff; }
@@ -54,13 +48,9 @@
   .sidebar-close svg { width: 20px; height: 20px; }
   nav.sidebar-nav { display: flex; flex-direction: column; gap: 3px; flex: 1; }
   .nav-item {
-    display: flex; align-items: center; gap: 11px;
-    padding: 10px 12px; border-radius: 7px;
-    color: rgba(237,231,216,0.7);
-    font-size: 0.9rem; cursor: pointer;
-    transition: background .15s ease, color .15s ease;
-    border: none; background: none; text-align: left; width: 100%;
-    font-family: var(--font-sans);
+    display: flex; align-items: center; gap: 11px; padding: 10px 12px; border-radius: 7px;
+    color: rgba(237,231,216,0.7); font-size: 0.9rem; cursor: pointer;
+    transition: background .15s ease, color .15s ease; border: none; background: none; text-align: left; width: 100%;
   }
   .nav-item svg { width: 17px; height: 17px; flex-shrink: 0; opacity: 0.9; }
   .nav-item:hover { background: rgba(255,255,255,0.06); color: #fff; }
@@ -69,16 +59,14 @@
     margin-left: auto; background: rgba(255,255,255,0.14); color: #fff;
     font-size: 0.72rem; padding: 1px 7px; border-radius: 100px; font-weight: 600;
   }
+  .nav-item .count:empty { display: none; }
   .sidebar-footer {
-    display: flex; align-items: center; gap: 10px;
-    padding: 12px 10px 0; margin-top: 12px;
+    display: flex; align-items: center; gap: 10px; padding: 12px 10px 0; margin-top: 12px;
     border-top: 1px solid rgba(237,231,216,0.12);
   }
   .avatar {
-    width: 32px; height: 32px; border-radius: 50%;
-    background: var(--gold); color: var(--ink);
-    display: flex; align-items: center; justify-content: center;
-    font-weight: 600; font-size: 0.85rem; flex-shrink: 0;
+    width: 32px; height: 32px; border-radius: 50%; background: var(--gold); color: var(--ink);
+    display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 0.85rem; flex-shrink: 0;
   }
   .sidebar-footer .who { font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 110px; }
   .sidebar-footer .role { font-size: 0.72rem; color: rgba(237,231,216,0.5); }
@@ -88,15 +76,13 @@
   }
   .logout-btn:hover { color: #fff; background: rgba(255,255,255,0.08); }
   .logout-btn svg { width: 16px; height: 16px; display: block; }
-
   .sidebar-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 45; }
 
   /* Main */
   .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   .topbar {
     display: flex; align-items: center; justify-content: space-between; gap: 14px;
-    padding: 18px 36px; background: var(--paper-raised);
-    border-bottom: 1px solid var(--border);
+    padding: 18px 36px; background: var(--paper-raised); border-bottom: 1px solid var(--border);
     position: sticky; top: 0; z-index: 20;
   }
   .topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
@@ -120,7 +106,6 @@
   .stat-card .value { font-family: var(--font-serif); font-size: 1.65rem; font-weight: 600; }
   .stat-card .note { font-size: 0.76rem; margin-top: 6px; color: var(--slate); }
   .stat-card .note.warn { color: var(--amber); }
-  .stat-card .note.alert { color: var(--danger); }
 
   .section-title { font-family: var(--font-serif); font-size: 1.1rem; font-weight: 600; margin-bottom: 14px; }
   .two-col { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; align-items: start; }
@@ -136,10 +121,8 @@
   .card-head { display: flex; justify-content: space-between; align-items: center; padding: 16px 18px; border-bottom: 1px solid var(--border); gap: 12px; flex-wrap: wrap; }
   .card-head h2 { font-family: var(--font-serif); font-size: 1.05rem; font-weight: 600; }
   .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .search-input {
-    padding: 7px 11px; border: 1px solid var(--border); border-radius: 7px;
-    font-size: 0.85rem; background: var(--paper); min-width: 180px;
-  }
+  .brand .mark-short { display: none; }
+  .search-input { padding: 7px 11px; border: 1px solid var(--border); border-radius: 7px; font-size: 0.85rem; background: var(--paper); min-width: 240px; }
   .filter-select { padding: 7px 10px; border: 1px solid var(--border); border-radius: 7px; font-size: 0.83rem; background: var(--paper); color: var(--ink); }
 
   /* Tables */
@@ -149,35 +132,37 @@
   td { padding: 12px 18px; border-bottom: 1px solid var(--border); font-size: 0.87rem; vertical-align: middle; }
   tr:last-child td { border-bottom: none; }
   .book-cell { display: flex; align-items: center; gap: 10px; }
-  .cover-chip { width: 30px; height: 40px; border-radius: 3px; flex-shrink: 0; background: var(--wine); background-size: cover; background-position: center; }
+  .cover-chip { width: 30px; height: 40px; border-radius: 3px; flex-shrink: 0; background: var(--wine); overflow: hidden; display: flex; align-items: center; justify-content: center; color: #fff; font-family: var(--font-serif); font-size: 0.85rem; font-weight: 600; }
+  .cover-chip img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .book-cell .title { font-weight: 500; }
   .book-cell .author { font-size: 0.78rem; color: var(--slate); }
 
-  .badge { display: inline-block; padding: 3px 11px; border-radius: 100px; font-size: 0.76rem; font-weight: 500; white-space: nowrap; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 100px; font-size: 0.75rem; font-weight: 500; white-space: nowrap; }
   .badge.in-stock { background: var(--sage-bg); color: var(--sage); }
   .badge.low-stock { background: var(--amber-bg); color: var(--amber); }
   .badge.out-stock { background: var(--danger-bg); color: var(--danger); }
+  .badge.hidden-book { background: #ECEFF3; color: #4B5563; margin-left: 4px; }
   .badge.pending { background: var(--amber-bg); color: var(--amber); }
   .badge.approved { background: var(--sage-bg); color: var(--sage); }
   .badge.banned { background: var(--danger-bg); color: var(--danger); }
   .badge.active-acc { background: var(--sage-bg); color: var(--sage); }
 
-  select.status-select {
-    font-family: var(--font-sans); font-size: 0.82rem; padding: 5px 8px;
-    border-radius: 6px; border: 1px solid var(--border); background: var(--paper-raised); color: var(--ink);
-  }
+  select.status-select { font-size: 0.82rem; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--paper-raised); color: var(--ink); }
 
-  .btn { font-family: var(--font-sans); font-size: 0.83rem; padding: 8px 15px; border-radius: 7px; border: 1px solid transparent; cursor: pointer; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
+  .btn { font-size: 0.83rem; padding: 8px 15px; border-radius: 7px; border: 1px solid transparent; cursor: pointer; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
   .btn-primary { background: var(--wine); color: #fff; }
   .btn-primary:hover { background: var(--wine-dark); }
   .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger:hover { background: #8A2F2F; }
   .btn-ghost { background: transparent; border-color: var(--border); color: var(--ink); }
   .btn-ghost:hover { background: var(--paper); }
+  .btn-ghost:disabled { opacity: 0.5; cursor: not-allowed; }
   .btn-text { background: none; border: none; color: var(--wine); font-size: 0.82rem; cursor: pointer; padding: 4px 6px; font-weight: 500; white-space: nowrap; }
   .btn-text.danger { color: var(--danger); }
-  .btn-text.muted { color: var(--slate); }
-  .btn-text:disabled { opacity: 0.5; cursor: not-allowed; }
-  .row-actions { display: flex; gap: 2px; flex-wrap: wrap; }
+  .btn-text:disabled { opacity: 0.45; cursor: not-allowed; }
+  .row-actions { display: flex; gap: 2px; flex-wrap: wrap; align-items: center; }
+  .tag-muted { font-size: 0.76rem; color: var(--slate); padding: 4px 6px; }
 
   .stars { color: var(--gold); letter-spacing: 1px; font-size: 0.9rem; }
   .review-text { font-size: 0.85rem; color: var(--ink-soft); max-width: 320px; }
@@ -189,19 +174,24 @@
   .skel-bar { height: 13px; border-radius: 4px; background: linear-gradient(90deg, var(--border) 25%, #efe9d8 37%, var(--border) 63%); background-size: 400% 100%; animation: shimmer 1.4s ease infinite; }
   @keyframes shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
 
-  .pagination { display: flex; align-items: center; justify-content: space-between; padding: 12px 18px; border-top: 1px solid var(--border); font-size: 0.82rem; color: var(--slate); }
+  .pagination { display: flex; align-items: center; justify-content: space-between; padding: 12px 18px; border-top: 1px solid var(--border); font-size: 0.82rem; color: var(--slate); gap: 10px; flex-wrap: wrap; }
   .pagination .pg-btns { display: flex; gap: 6px; }
 
-  /* Modal */
+  /* Modals */
   .modal-overlay { position: fixed; inset: 0; background: rgba(28,35,46,0.55); display: none; align-items: center; justify-content: center; z-index: 60; padding: 20px; }
   .modal-overlay.active { display: flex; }
-  .modal { background: var(--paper-raised); border-radius: 10px; padding: 26px; width: 460px; max-width: 100%; max-height: 90vh; overflow-y: auto; }
-  .modal h2 { font-family: var(--font-serif); font-size: 1.15rem; margin-bottom: 18px; }
-  .field { margin-bottom: 13px; display: flex; flex-direction: column; gap: 5px; }
+  .modal { background: var(--paper-raised); border-radius: 10px; padding: 26px; width: 480px; max-width: 100%; max-height: 90vh; overflow-y: auto; }
+  .modal.modal-sm { width: 400px; }
+  .modal h2 { font-family: var(--font-serif); font-size: 1.15rem; margin-bottom: 14px; }
+  .modal-copy { font-size: 0.88rem; color: var(--ink-soft); line-height: 1.5; }
+  .field { margin-bottom: 13px; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
   .field label { font-size: 0.78rem; color: var(--slate); }
-  .field input, .field select { padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-family: var(--font-sans); font-size: 0.88rem; }
+  .field input, .field select, .field textarea { width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.88rem; background: #fff; }
+  .field textarea { resize: vertical; min-height: 76px; }
   .field .hint { font-size: 0.72rem; color: var(--slate); }
   .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .checkbox-row { display: flex; gap: 18px; flex-wrap: wrap; margin: 6px 0 12px; }
+  .checkbox-row label { display: inline-flex; align-items: center; gap: 7px; font-size: 0.84rem; color: var(--ink-soft); cursor: pointer; }
   .field-error { font-size: 0.74rem; color: var(--danger); min-height: 14px; }
   .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
 
@@ -215,47 +205,58 @@
 
   @media (max-width: 1099px) {
     .sidebar:not(.mobile-open) { width: 76px; padding: 20px 10px; }
+    .sidebar:not(.mobile-open) .brand .mark-full { display: none; }
+    .sidebar:not(.mobile-open) .brand .mark-short { display: inline; }
     .sidebar:not(.mobile-open) .brand .sub,
     .sidebar:not(.mobile-open) .nav-item span:not(.count),
     .sidebar:not(.mobile-open) .sidebar-footer .who,
     .sidebar:not(.mobile-open) .sidebar-footer .role { display: none; }
-    .sidebar:not(.mobile-open) .brand { justify-content: center; }
+    .sidebar:not(.mobile-open) .brand { justify-content: center; padding-left: 0; padding-right: 0; }
     .sidebar:not(.mobile-open) .nav-item { justify-content: center; }
     .sidebar:not(.mobile-open) .nav-item .count { display: none; }
+    .sidebar:not(.mobile-open) .sidebar-footer { flex-direction: column; gap: 10px; padding: 12px 0 0; align-items: center; }
     .sidebar:not(.mobile-open) .logout-btn { margin-left: 0; }
     .stats-grid { grid-template-columns: repeat(2, 1fr); }
     .two-col { grid-template-columns: 1fr; }
+    th, td { padding: 10px 7px; font-size: 0.78rem; }
+    td[data-label="Joined"] { white-space: nowrap; }
+    td[data-label="Email"] { font-size: 0.74rem; word-break: break-word; max-width: 215px; }
+    .panel { padding-left: 20px; padding-right: 20px; }
+    .topbar { padding-left: 20px; padding-right: 20px; }
   }
 
   @media (max-width: 767px) {
     .hamburger { display: inline-flex; align-items: center; justify-content: center; }
-    .sidebar {
-      position: fixed; inset: 0 auto 0 0; z-index: 50; width: 250px !important;
-      padding: 24px 18px !important; transform: translateX(-100%);
-    }
-    .sidebar.mobile-open { transform: translateX(0); }
+    .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 50; width: 250px !important; padding: 24px 18px !important; transform: translateX(-100%); visibility: hidden; pointer-events: none; }
+    .sidebar.mobile-open { transform: translateX(0); visibility: visible; pointer-events: auto; }
+    .sidebar .brand .mark-full { display: inline !important; }
+    .sidebar .brand .mark-short { display: none !important; }
     .sidebar .brand .sub, .sidebar .nav-item span, .sidebar .sidebar-footer .who, .sidebar .sidebar-footer .role { display: block !important; }
+    .sidebar .sidebar-footer { flex-direction: row !important; gap: 10px !important; padding: 12px 10px 0 !important; }
+    .sidebar .logout-btn { margin-left: auto !important; }
     .sidebar .nav-item { justify-content: flex-start !important; }
     .sidebar .brand { justify-content: space-between !important; }
     .sidebar.mobile-open .sidebar-close { display: inline-flex; align-items: center; justify-content: center; }
     .sidebar-backdrop.active { display: block; }
-    .topbar, .panel { padding-left: 18px; padding-right: 18px; }
+    .topbar { padding: 12px 16px; flex-wrap: wrap; gap: 10px; }
+    .panel { padding-left: 16px; padding-right: 16px; }
     .topbar h1 { font-size: 1.1rem; }
+    .topbar .date { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.75rem; }
+    .topbar-actions { gap: 6px; flex-wrap: wrap; }
+    .topbar-actions .btn { padding: 6px 11px; font-size: 0.78rem; white-space: nowrap; }
     .stats-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
     .card-head { flex-direction: column; align-items: stretch; }
     .toolbar { width: 100%; }
-    .search-input { flex: 1; min-width: 0; }
-
-    /* Tables collapse into stacked cards on small screens */
+    .search-input { flex: 1 1 100%; width: 100%; min-width: 0; }
+    .field-row { grid-template-columns: 1fr; }
     table, thead, tbody, tr, td { display: block; width: 100%; }
     thead { display: none; }
     tr { border-bottom: 1px solid var(--border); padding: 12px 16px; }
-    tr:last-child { border-bottom: none; }
+    tr:last-child td { border-bottom: none; }
     td { border-bottom: none; padding: 5px 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: right; }
     td::before { content: attr(data-label); font-size: 0.72rem; color: var(--slate); font-weight: 600; text-align: left; flex-shrink: 0; }
     td[data-label=""]::before { display: none; }
-    .book-cell { justify-content: flex-end; }
-    .row-actions { justify-content: flex-end; }
+    .book-cell, .row-actions { justify-content: flex-end; }
     .review-text { max-width: 60%; text-align: right; }
   }
 </style>
@@ -266,7 +267,7 @@
   <aside class="sidebar" id="sidebar">
     <div class="brand">
       <div>
-        <div class="mark">BookHaven</div>
+        <div class="mark"><span class="mark-full">BookHaven</span><span class="mark-short">BH</span></div>
         <div class="sub">Admin console</div>
       </div>
       <button class="sidebar-close" id="sidebar-close" aria-label="Close menu">
@@ -274,26 +275,26 @@
       </button>
     </div>
     <nav class="sidebar-nav">
-      <button class="nav-item active" data-panel="overview">
+      <button class="nav-item active" data-panel="overview" aria-label="Overview" title="Overview">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg>
         <span>Overview</span>
       </button>
-      <button class="nav-item" data-panel="catalog">
+      <button class="nav-item" data-panel="catalog" aria-label="Catalog" title="Catalog">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5c-.8 0-1.5-.7-1.5-1.5v-13z"/><path d="M20 5.5C20 4.7 19.3 4 18.5 4H13v16h5.5c.8 0 1.5-.7 1.5-1.5v-13z"/></svg>
         <span>Catalog</span>
         <span class="count" id="nav-count-catalog"></span>
       </button>
-      <button class="nav-item" data-panel="orders">
+      <button class="nav-item" data-panel="orders" aria-label="Orders" title="Orders">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3h12v17l-2.5-1.5L13 20l-2.5-1.5L8 20l-2-1.5V3z"/><path d="M9 8h6M9 12h6"/></svg>
         <span>Orders</span>
         <span class="count" id="nav-count-orders"></span>
       </button>
-      <button class="nav-item" data-panel="reviews">
+      <button class="nav-item" data-panel="reviews" aria-label="Reviews" title="Reviews">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3l2.7 5.8 6.3.6-4.7 4.3 1.3 6.2L12 16.9 6.4 19.9l1.3-6.2L3 9.4l6.3-.6L12 3z"/></svg>
         <span>Reviews</span>
         <span class="count" id="nav-count-reviews"></span>
       </button>
-      <button class="nav-item" data-panel="accounts">
+      <button class="nav-item" data-panel="accounts" aria-label="Accounts" title="Accounts">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c0-3 2.5-5.2 5.5-5.2S14.5 16 14.5 19"/><circle cx="17" cy="8.5" r="2.4"/><path d="M15.8 13.3c2.6.3 4.7 2.3 4.7 5.1"/></svg>
         <span>Accounts</span>
       </button>
@@ -322,11 +323,11 @@
         </div>
       </div>
       <div class="topbar-actions">
-        <a href="index.html" class="btn btn-ghost" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border:1px solid var(--border);border-radius:7px;color:var(--ink);" title="View Storefront">
+        <a href="index.html" class="btn btn-ghost" style="text-decoration:none" title="View Storefront">
           <span>Storefront</span>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
         </a>
-        <button class="icon-btn" id="refresh-btn" title="Refresh data">
+        <button class="icon-btn" id="refresh-btn" title="Refresh data" aria-label="Refresh data">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg>
         </button>
         <button class="btn btn-primary" id="add-book-shortcut">+ Add book</button>
@@ -342,14 +343,14 @@
           <div class="note" id="stat-revenue-note"></div>
         </div>
         <div class="stat-card">
-          <div class="label">Orders</div>
+          <div class="label">Active orders</div>
           <div class="value" id="stat-orders">—</div>
           <div class="note" id="stat-orders-note"></div>
         </div>
         <div class="stat-card">
           <div class="label">Low / out of stock</div>
           <div class="value" id="stat-stock">—</div>
-          <div class="note warn">Needs restocking</div>
+          <div class="note warn" id="stat-stock-note">Needs restocking</div>
         </div>
         <div class="stat-card">
           <div class="label">Reviews awaiting moderation</div>
@@ -376,11 +377,11 @@
         <div class="card-head">
           <h2>Catalog</h2>
           <div class="toolbar">
-            <input type="search" class="search-input" id="catalog-search" placeholder="Search title or author…">
+            <input type="search" class="search-input" id="catalog-search" placeholder="Search title, author, category…">
             <select class="filter-select" id="catalog-filter">
               <option value="">All stock</option>
-              <option value="in">In stock</option>
-              <option value="low">Low stock</option>
+              <option value="in">In stock (&gt;5)</option>
+              <option value="low">Low stock (1–5)</option>
               <option value="out">Out of stock</option>
             </select>
             <button class="btn btn-primary" id="add-book-btn">+ Add book</button>
@@ -402,13 +403,16 @@
         <div class="card-head">
           <h2>Orders</h2>
           <div class="toolbar">
+            <input type="search" class="search-input" id="orders-search" placeholder="Search order ID or customer…">
             <select class="filter-select" id="orders-filter">
               <option value="">All statuses</option>
               <option value="Pending">Pending</option>
+              <option value="Confirmed">Confirmed</option>
               <option value="Processing">Processing</option>
               <option value="Shipped">Shipped</option>
               <option value="Delivered">Delivered</option>
               <option value="Cancelled">Cancelled</option>
+              <option value="Refunded">Refunded</option>
             </select>
           </div>
         </div>
@@ -418,6 +422,7 @@
             <tbody id="orders-body"></tbody>
           </table>
         </div>
+        <div class="pagination" id="orders-pagination" style="display:none"></div>
       </div>
     </section>
 
@@ -427,6 +432,7 @@
         <div class="card-head">
           <h2>Reviews</h2>
           <div class="toolbar">
+            <input type="search" class="search-input" id="reviews-search" placeholder="Search book or reviewer…">
             <select class="filter-select" id="reviews-filter">
               <option value="">All reviews</option>
               <option value="pending">Pending only</option>
@@ -440,6 +446,7 @@
             <tbody id="reviews-body"></tbody>
           </table>
         </div>
+        <div class="pagination" id="reviews-pagination" style="display:none"></div>
       </div>
     </section>
 
@@ -450,6 +457,11 @@
           <h2>Accounts</h2>
           <div class="toolbar">
             <input type="search" class="search-input" id="accounts-search" placeholder="Search name or email…">
+            <select class="filter-select" id="accounts-filter">
+              <option value="">All accounts</option>
+              <option value="active">Active</option>
+              <option value="banned">Banned</option>
+            </select>
           </div>
         </div>
         <div class="table-scroll">
@@ -458,6 +470,7 @@
             <tbody id="accounts-body"></tbody>
           </table>
         </div>
+        <div class="pagination" id="accounts-pagination" style="display:none"></div>
       </div>
     </section>
   </div>
@@ -468,40 +481,53 @@
   <div class="modal">
     <h2 id="book-modal-title">Add book</h2>
     <div class="field">
-      <label>Title</label>
+      <label for="f-title">Title</label>
       <input type="text" id="f-title">
       <div class="field-error" id="err-title"></div>
     </div>
     <div class="field-row">
       <div class="field">
-        <label>Author</label>
+        <label for="f-author">Author</label>
         <input type="text" id="f-author">
         <div class="field-error" id="err-author"></div>
       </div>
       <div class="field">
-        <label>Category</label>
-        <input type="text" id="f-category" list="category-list" placeholder="e.g. Fiction">
-        <datalist id="category-list">
-          <option value="Classics"><option value="Self-Help"><option value="Fiction">
-          <option value="Sci-Fi"><option value="eBook"><option value="Non-Fiction">
-        </datalist>
+        <label for="f-category">Category</label>
+        <select id="f-category">
+          <option value="Classics">Classics</option>
+          <option value="Self-Help">Self-Help</option>
+          <option value="Fiction">Fiction</option>
+          <option value="Mystery">Mystery</option>
+          <option value="Sci-Fi">Sci-Fi</option>
+          <option value="Biography">Biography</option>
+          <option value="Business">Business</option>
+        </select>
       </div>
     </div>
     <div class="field-row">
       <div class="field">
-        <label>Price (₹)</label>
-        <input type="number" id="f-price" min="0" step="1">
+        <label for="f-price">Price (₹)</label>
+        <input type="number" id="f-price" min="0" max="1000000" step="1">
         <div class="field-error" id="err-price"></div>
       </div>
       <div class="field">
-        <label>Copies count (Inventory stock)</label>
-        <input type="number" id="f-stock" min="0" step="1" placeholder="e.g. 15">
+        <label for="f-stock">Copies count (Inventory stock)</label>
+        <input type="number" id="f-stock" min="0" max="1000000" step="1" placeholder="e.g. 15">
         <div class="field-error" id="err-stock"></div>
       </div>
     </div>
     <div class="field">
-      <label>Cover image URL <span class="hint">(optional)</span></label>
+      <label for="f-image">Cover image URL <span class="hint">(optional — blank uses editorial cover)</span></label>
       <input type="text" id="f-image" placeholder="assets/book-N-title.jpg  or  https://…">
+      <div class="field-error" id="err-image"></div>
+    </div>
+    <div class="field">
+      <label for="f-description">Description <span class="hint">(optional)</span></label>
+      <textarea id="f-description" placeholder="Brief editorial synopsis…"></textarea>
+    </div>
+    <div class="checkbox-row">
+      <label><input type="checkbox" id="f-ebook"> Available as eBook</label>
+      <label><input type="checkbox" id="f-active" checked> Visible in storefront</label>
     </div>
     <div class="modal-actions">
       <button class="btn btn-ghost" id="book-modal-cancel" type="button">Cancel</button>
@@ -510,29 +536,59 @@
   </div>
 </div>
 
+<!-- Styled Confirmation Modal -->
+<div class="modal-overlay" id="confirm-modal">
+  <div class="modal modal-sm">
+    <h2 id="confirm-title">Confirm action</h2>
+    <p class="modal-copy" id="confirm-message"></p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="confirm-cancel" type="button">Cancel</button>
+      <button class="btn btn-danger" id="confirm-ok" type="button">Confirm</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast-stack" id="toast-stack"></div>
 
-<script src="admin-api.js"></script>
+<script src="admin-api.js?v=6"></script>
 <script>
-/* =========================================================================
-   BookHaven Admin — dashboard logic
-   All data comes from the backend via admin-api.js. See
-   ADMIN_BACKEND_GUIDE.md for the exact endpoints this page expects.
-   ========================================================================= */
-
-  const state = { books: undefined, orders: undefined, reviews: undefined, accounts: undefined, catalogPage: null };
+  const PAGE_SIZE = 25;
+  const state = {
+    stats: undefined, statsError: null,
+    books: undefined, booksError: null, booksPage: 1, booksMeta: null,
+    stockWatch: undefined,
+    orders: undefined, ordersError: null, ordersPage: 1, ordersMeta: null,
+    reviews: undefined, reviewsError: null, reviewsPage: 1, reviewsMeta: null,
+    accounts: undefined, accountsError: null, accountsPage: 1, accountsMeta: null,
+  };
+  const reqSeq = { stats: 0, stockWatch: 0, books: 0, orders: 0, reviews: 0, accounts: 0 };
   let currentUser = null;
 
   const rupee = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
   const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  function safeImgUrl(url) {
+    const raw = String(url || '').trim();
+    if (!raw) return '';
+    if (/^(javascript|data|vbscript):/i.test(raw)) return '';
+    return raw;
+  }
+
+  function bumpCatalogVersion() {
+    try { localStorage.setItem('bh_catalog_version', String(Date.now())); } catch {}
+  }
 
   function stockBadge(stock) {
-    if (stock === 0) return '<span class="badge out-stock">Out of stock</span>';
-    if (stock <= 8) return '<span class="badge low-stock">Low stock</span>';
+    const n = Number(stock) || 0;
+    if (n === 0) return '<span class="badge out-stock">Out of stock</span>';
+    if (n <= 5) return '<span class="badge low-stock">Low stock</span>';
     return '<span class="badge in-stock">In stock</span>';
   }
-  function stars(n) { n = Number(n) || 0; return '<span class="stars">' + '★'.repeat(n) + '☆'.repeat(5 - n) + '</span>'; }
-  function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function stars(n) {
+    const v = Math.max(0, Math.min(5, Number(n) || 0));
+    return '<span class="stars">' + '★'.repeat(v) + '☆'.repeat(5 - v) + '</span>';
+  }
 
   function toast(message, type = 'default') {
     const stack = document.getElementById('toast-stack');
@@ -542,9 +598,9 @@
     stack.appendChild(el);
     setTimeout(() => el.remove(), 3800);
   }
+
   function friendlyError(err, fallback) {
     if (!err) return fallback || 'Something went wrong.';
-    // ApiError carries the raw DRF response body in err.details (field errors dict)
     if (err.details && typeof err.details === 'object') {
       const msgs = Object.entries(err.details)
         .map(([f, v]) => `${f}: ${Array.isArray(v) ? v[0] : v}`)
@@ -554,26 +610,79 @@
     return err.message || fallback || 'Something went wrong.';
   }
 
+  /* ---------------------------------- Styled Confirm ---------------------------------- */
+  let confirmResolve = null;
+  let lastModalTrigger = null;
+  function getFocusableIn(container) {
+    return Array.from(container.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+      .filter(el => el.offsetParent !== null);
+  }
+  function showConfirm(title, message, confirmLabel = 'Confirm', isDanger = true) {
+    lastModalTrigger = document.activeElement;
+    document.getElementById('confirm-title').textContent = title;
+    document.getElementById('confirm-message').textContent = message;
+    const okBtn = document.getElementById('confirm-ok');
+    okBtn.textContent = confirmLabel;
+    okBtn.className = isDanger ? 'btn btn-danger' : 'btn btn-primary';
+    document.getElementById('confirm-modal').classList.add('active');
+    setTimeout(() => document.getElementById('confirm-cancel')?.focus(), 0);
+    return new Promise((resolve) => { confirmResolve = resolve; });
+  }
+  function closeConfirm(result) {
+    document.getElementById('confirm-modal').classList.remove('active');
+    if (lastModalTrigger && typeof lastModalTrigger.focus === 'function') {
+      try { lastModalTrigger.focus(); } catch {}
+      lastModalTrigger = null;
+    }
+    if (confirmResolve) { const r = confirmResolve; confirmResolve = null; r(result); }
+  }
+  document.getElementById('confirm-cancel').addEventListener('click', () => closeConfirm(false));
+  document.getElementById('confirm-ok').addEventListener('click', () => closeConfirm(true));
+  document.getElementById('confirm-modal').addEventListener('click', (e) => { if (e.target.id === 'confirm-modal') closeConfirm(false); });
+
   /* ---------------------------------- Auth guard ---------------------------------- */
   (async function init() {
     currentUser = await BookHavenAdmin.requireAdmin();
-    if (!currentUser) return; // requireAdmin already redirected
+    if (!currentUser) return;
 
     const name = currentUser.name || currentUser.display_name || currentUser.email || 'Admin';
     document.getElementById('user-name').textContent = name;
     document.getElementById('user-avatar').textContent = name.slice(0, 2).toUpperCase();
-    document.getElementById('user-role').textContent = currentUser.role || 'Full access';
-
+    document.getElementById('user-role').textContent = currentUser.is_superuser ? 'Superuser' : 'Admin';
     document.getElementById('page-date').textContent = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
     bindNav();
     bindMobileMenu();
     bindBookModal();
     bindFilters();
-    document.getElementById('logout-btn').addEventListener('click', () => {
-      if (confirm('Sign out of the admin console?')) BookHavenAdmin.logout();
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+      if (await showConfirm('Sign out', 'Sign out of the BookHaven admin console?', 'Sign out', false)) {
+        BookHavenAdmin.logout();
+      }
     });
     document.getElementById('refresh-btn').addEventListener('click', () => loadAll(true));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (document.getElementById('confirm-modal').classList.contains('active')) closeConfirm(false);
+        else if (document.getElementById('book-modal').classList.contains('active')) closeBookModal();
+        return;
+      }
+      if (e.key === 'Tab') {
+        const activeModal = document.querySelector('#confirm-modal.active') || document.querySelector('#book-modal.active');
+        if (!activeModal) return;
+        const focusables = getFocusableIn(activeModal);
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    });
 
     renderCatalog(); renderOrders(); renderReviews(); renderAccounts();
     await loadAll();
@@ -598,10 +707,7 @@
   function bindMobileMenu() {
     const sidebar = document.getElementById('sidebar');
     const backdrop = document.getElementById('sidebar-backdrop');
-    document.getElementById('hamburger').addEventListener('click', () => {
-      sidebar.classList.add('mobile-open');
-      backdrop.classList.add('active');
-    });
+    document.getElementById('hamburger').addEventListener('click', () => { sidebar.classList.add('mobile-open'); backdrop.classList.add('active'); });
     document.getElementById('sidebar-close').addEventListener('click', closeMobileMenu);
     backdrop.addEventListener('click', closeMobileMenu);
   }
@@ -610,77 +716,190 @@
     document.getElementById('sidebar-backdrop').classList.remove('active');
   }
 
-  function bindFilters() {
-    document.getElementById('catalog-search').addEventListener('input', debounce(renderCatalog, 200));
-    document.getElementById('catalog-filter').addEventListener('change', renderCatalog);
-    document.getElementById('orders-filter').addEventListener('change', renderOrders);
-    document.getElementById('reviews-filter').addEventListener('change', renderReviews);
-    document.getElementById('accounts-search').addEventListener('input', debounce(renderAccounts, 200));
-  }
   function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+  function bindFilters() {
+    document.getElementById('catalog-search').addEventListener('input', debounce(() => { state.booksPage = 1; loadBooks(); }, 250));
+    document.getElementById('catalog-filter').addEventListener('change', () => { state.booksPage = 1; loadBooks(); });
+    document.getElementById('orders-search').addEventListener('input', debounce(() => { state.ordersPage = 1; loadOrders(); }, 250));
+    document.getElementById('orders-filter').addEventListener('change', () => { state.ordersPage = 1; loadOrders(); });
+    document.getElementById('reviews-search').addEventListener('input', debounce(() => { state.reviewsPage = 1; loadReviews(); }, 250));
+    document.getElementById('reviews-filter').addEventListener('change', () => { state.reviewsPage = 1; loadReviews(); });
+    document.getElementById('accounts-search').addEventListener('input', debounce(() => { state.accountsPage = 1; loadAccounts(); }, 250));
+    document.getElementById('accounts-filter').addEventListener('change', () => { state.accountsPage = 1; loadAccounts(); });
+  }
 
-  /* ---------------------------------- Loading ---------------------------------- */
+  /* ---------------------------------- Loaders ---------------------------------- */
   async function loadAll(isManualRefresh = false) {
     const refreshBtn = document.getElementById('refresh-btn');
     refreshBtn.classList.add('spinning');
-    const results = await Promise.allSettled([
-      loadBooks(), loadOrders(), loadReviews(), loadAccounts(),
+    await Promise.allSettled([
+      loadStats(), loadBooks(), loadStockWatch(), loadOrders(), loadReviews(), loadAccounts(),
     ]);
     refreshBtn.classList.remove('spinning');
     if (isManualRefresh) {
-      const failed = results.filter(r => r.status === 'rejected').length;
-      toast(failed ? `Refreshed with ${failed} section(s) failing to load.` : 'Dashboard refreshed.', failed ? 'error' : 'success');
+      const failed = [
+        state.stats, state.books, state.stockWatch, state.orders, state.reviews, state.accounts,
+      ].filter(v => v === null).length;
+      toast(failed ? `Refreshed with ${failed} section(s) failing.` : 'Dashboard refreshed.', failed ? 'error' : 'success');
+    }
+  }
+
+  async function loadStats() {
+    const seq = ++reqSeq.stats;
+    try {
+      const data = await BookHavenAdmin.stats.get();
+      if (seq !== reqSeq.stats) return;
+      state.stats = data; state.statsError = null;
+    } catch (err) {
+      if (seq !== reqSeq.stats) return;
+      state.stats = null; state.statsError = friendlyError(err, 'Could not load overview stats.');
+    }
+    renderOverview();
+  }
+
+  async function loadStockWatch() {
+    const seq = ++reqSeq.stockWatch;
+    try {
+      const [lowRes, outRes] = await Promise.all([
+        BookHavenAdmin.books.list({ stock: 'low', page_size: 20 }),
+        BookHavenAdmin.books.list({ stock: 'out', page_size: 20 }),
+      ]);
+      if (seq !== reqSeq.stockWatch) return;
+      const low = Array.isArray(lowRes) ? lowRes : (lowRes.results || []);
+      const out = Array.isArray(outRes) ? outRes : (outRes.results || []);
+      state.stockWatch = [...out, ...low].slice(0, 8);
+    } catch {
+      if (seq !== reqSeq.stockWatch) return;
+      state.stockWatch = null;
     }
     renderOverview();
   }
 
   async function loadBooks() {
+    const seq = ++reqSeq.books;
+    const params = { page: state.booksPage, page_size: PAGE_SIZE };
+    const q = (document.getElementById('catalog-search').value || '').trim();
+    const stock = document.getElementById('catalog-filter').value;
+    if (q) params.search = q;
+    if (stock) params.stock = stock;
     try {
-      const data = await BookHavenAdmin.books.list({ page_size: 100 });
+      const data = await BookHavenAdmin.books.list(params);
+      if (seq !== reqSeq.books) return;
       state.books = Array.isArray(data) ? data : (data.results || []);
-      state.catalogPage = Array.isArray(data) ? null : { next: data.next, previous: data.previous, count: data.count };
+      state.booksMeta = Array.isArray(data) ? { count: data.length, next: null, previous: null } : { count: data.count, next: data.next, previous: data.previous };
+      state.booksError = null;
     } catch (err) {
+      if (seq !== reqSeq.books) return;
       state.books = null; state.booksError = friendlyError(err, 'Could not load the catalog.');
     }
     renderCatalog();
   }
+
   async function loadOrders() {
+    const seq = ++reqSeq.orders;
+    const params = { page: state.ordersPage, page_size: PAGE_SIZE };
+    const q = (document.getElementById('orders-search').value || '').trim();
+    const st = document.getElementById('orders-filter').value;
+    if (q) params.search = q;
+    if (st) params.status = st.toLowerCase();
     try {
-      const data = await BookHavenAdmin.orders.list({ page_size: 100 });
+      const data = await BookHavenAdmin.orders.list(params);
+      if (seq !== reqSeq.orders) return;
       state.orders = Array.isArray(data) ? data : (data.results || []);
+      state.ordersMeta = Array.isArray(data) ? { count: data.length, next: null, previous: null } : { count: data.count, next: data.next, previous: data.previous };
+      state.ordersError = null;
     } catch (err) {
+      if (seq !== reqSeq.orders) return;
       state.orders = null; state.ordersError = friendlyError(err, 'Could not load orders.');
     }
     renderOrders();
   }
+
   async function loadReviews() {
+    const seq = ++reqSeq.reviews;
+    const params = { page: state.reviewsPage, page_size: PAGE_SIZE };
+    const q = (document.getElementById('reviews-search').value || '').trim();
+    const st = document.getElementById('reviews-filter').value;
+    if (q) params.search = q;
+    if (st) params.status = st;
     try {
-      const data = await BookHavenAdmin.reviews.list({ page_size: 100 });
+      const data = await BookHavenAdmin.reviews.list(params);
+      if (seq !== reqSeq.reviews) return;
       state.reviews = Array.isArray(data) ? data : (data.results || []);
+      state.reviewsMeta = Array.isArray(data) ? { count: data.length, next: null, previous: null } : { count: data.count, next: data.next, previous: data.previous };
+      state.reviewsError = null;
     } catch (err) {
+      if (seq !== reqSeq.reviews) return;
       state.reviews = null; state.reviewsError = friendlyError(err, 'Could not load reviews.');
     }
     renderReviews();
   }
+
   async function loadAccounts() {
+    const seq = ++reqSeq.accounts;
+    const params = { page: state.accountsPage, page_size: PAGE_SIZE };
+    const q = (document.getElementById('accounts-search').value || '').trim();
+    const st = document.getElementById('accounts-filter').value;
+    if (q) params.search = q;
+    if (st) params.status = st;
     try {
-      const data = await BookHavenAdmin.accounts.list({ page_size: 100 });
+      const data = await BookHavenAdmin.accounts.list(params);
+      if (seq !== reqSeq.accounts) return;
       state.accounts = Array.isArray(data) ? data : (data.results || []);
+      state.accountsMeta = Array.isArray(data) ? { count: data.length, next: null, previous: null } : { count: data.count, next: data.next, previous: data.previous };
+      state.accountsError = null;
     } catch (err) {
+      if (seq !== reqSeq.accounts) return;
       state.accounts = null; state.accountsError = friendlyError(err, 'Could not load accounts.');
     }
     renderAccounts();
   }
 
+  function renderPagination(containerId, meta, currentPage, onPageChange) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    if (!meta || !meta.count || (meta.count <= PAGE_SIZE && currentPage === 1)) {
+      el.style.display = 'none';
+      return;
+    }
+    const totalPages = Math.max(1, Math.ceil(meta.count / PAGE_SIZE));
+    el.style.display = 'flex';
+    el.innerHTML = `
+      <span>Page ${currentPage} of ${totalPages} · ${meta.count} total</span>
+      <div class="pg-btns">
+        <button class="btn btn-ghost" type="button" data-pg="prev" ${!meta.previous ? 'disabled' : ''}>Prev</button>
+        <button class="btn btn-ghost" type="button" data-pg="next" ${!meta.next ? 'disabled' : ''}>Next</button>
+      </div>`;
+    const prevBtn = el.querySelector('[data-pg="prev"]');
+    const nextBtn = el.querySelector('[data-pg="next"]');
+    if (prevBtn) prevBtn.onclick = () => onPageChange(Math.max(1, currentPage - 1));
+    if (nextBtn) nextBtn.onclick = () => onPageChange(currentPage + 1);
+  }
+
   function stateMessage(target, message, onRetry) {
-    target.innerHTML = `<div class="state-msg error-msg">${esc(message)}</div>`;
+    const wrap = document.createElement('div');
+    wrap.className = 'state-msg error-msg';
+    wrap.textContent = message;
     if (onRetry) {
-      const wrap = target.querySelector('.state-msg');
       const btn = document.createElement('button');
       btn.className = 'btn btn-ghost retry';
+      btn.type = 'button';
       btn.textContent = 'Try again';
       btn.onclick = onRetry;
+      wrap.appendChild(document.createElement('br'));
       wrap.appendChild(btn);
+    }
+    target.innerHTML = '';
+    if (target.tagName === 'TBODY') {
+      const cols = target.closest('table')?.querySelectorAll('thead th').length || 6;
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = cols;
+      td.appendChild(wrap);
+      tr.appendChild(td);
+      target.appendChild(tr);
+    } else {
+      target.appendChild(wrap);
     }
   }
   function skeletonRows(cols, count = 4) {
@@ -691,44 +910,45 @@
 
   /* ---------------------------------- Overview ---------------------------------- */
   function renderOverview() {
-    const revenue = state.orders ? state.orders.filter(o => o.status !== 'Cancelled').reduce((sum, o) => sum + Number(o.total || 0), 0) : null;
-    const activeOrders = state.orders ? state.orders.filter(o => o.status !== 'Cancelled').length : null;
-    const lowStock = state.books ? state.books.filter(b => Number(b.stock) <= 8).length : null;
-    const pendingReviews = state.reviews ? state.reviews.filter(r => r.status === 'pending').length : null;
+    const s = state.stats;
+    if (s) {
+      const activeOrders = s.orders_total - s.orders_cancelled - s.orders_refunded;
+      const stockAlert = (s.low_stock || 0) + (s.out_of_stock || 0);
+      document.getElementById('stat-revenue').textContent = rupee(s.revenue);
+      document.getElementById('stat-revenue-note').textContent = `Across ${s.orders_total} orders`;
+      document.getElementById('stat-orders').textContent = activeOrders;
+      document.getElementById('stat-orders-note').textContent = `${s.orders_cancelled} cancelled · ${s.orders_refunded} refunded`;
+      document.getElementById('stat-stock').textContent = stockAlert;
+      document.getElementById('stat-stock-note').textContent = `${s.out_of_stock} out · ${s.low_stock} low`;
+      document.getElementById('stat-reviews').textContent = s.reviews_pending;
+      document.getElementById('stat-reviews-note').textContent = s.reviews_pending ? 'Waiting on you' : 'All caught up';
 
-    document.getElementById('stat-revenue').textContent = revenue === null ? '—' : rupee(revenue);
-    document.getElementById('stat-revenue-note').textContent = state.orders ? `Across ${state.orders.length} orders` : (state.ordersError || '');
-    document.getElementById('stat-orders').textContent = activeOrders === null ? '—' : activeOrders;
-    document.getElementById('stat-orders-note').textContent = state.orders ? `${state.orders.filter(o=>o.status==='Cancelled').length} cancelled` : '';
-    document.getElementById('stat-stock').textContent = lowStock === null ? '—' : lowStock;
-    document.getElementById('stat-reviews').textContent = pendingReviews === null ? '—' : pendingReviews;
-    document.getElementById('stat-reviews-note').textContent = state.reviews ? (pendingReviews ? 'Waiting on you' : 'All caught up') : '';
+      document.getElementById('nav-count-catalog').textContent = s.books_total || '';
+      document.getElementById('nav-count-orders').textContent = s.orders_total || '';
+      document.getElementById('nav-count-reviews').textContent = s.reviews_pending || '';
 
-    document.getElementById('nav-count-catalog').textContent = state.books ? state.books.length : '';
-    document.getElementById('nav-count-orders').textContent = state.orders ? state.orders.length : '';
-    document.getElementById('nav-count-reviews').textContent = pendingReviews || '';
-
-    const recent = document.getElementById('recent-orders');
-    if (!state.orders) { stateMessage(recent, state.ordersError || 'Could not load orders.', loadOrders); }
-    else if (!state.orders.length) { recent.innerHTML = '<div class="empty">No orders yet.</div>'; }
-    else {
-      recent.innerHTML = state.orders.slice(0, 5).map(o => `
-        <div class="mini-row">
-          <div><div class="who">${esc(o.id)} · ${esc(o.customer)}</div><div class="sub">${fmtDate(o.date)}</div></div>
-          <div>${rupee(o.total)}</div>
-        </div>`).join('');
+      const recent = document.getElementById('recent-orders');
+      if (!s.recent_orders || !s.recent_orders.length) {
+        recent.innerHTML = '<div class="empty">No orders yet.</div>';
+      } else {
+        recent.innerHTML = s.recent_orders.map(o => `
+          <div class="mini-row">
+            <div><div class="who">${esc(o.tracking_id || ('#' + o.id))} · ${esc(o.customer)}</div><div class="sub">${fmtDate(o.date)} · ${esc(o.status)}</div></div>
+            <div>${rupee(o.total)}</div>
+          </div>`).join('');
+      }
+    } else if (s === null) {
+      document.getElementById('recent-orders').innerHTML = `<div class="state-msg error-msg">${esc(state.statsError)}</div>`;
     }
 
     const watch = document.getElementById('stock-watch');
-    if (!state.books) { stateMessage(watch, state.booksError || 'Could not load the catalog.', loadBooks); }
-    else {
-      const low = state.books.filter(b => Number(b.stock) <= 8);
-      watch.innerHTML = low.length ? low.map(b => `
-        <div class="mini-row">
-          <div><div class="who">${esc(b.title)}</div><div class="sub">${esc(b.author)}</div></div>
-          <div>${stockBadge(Number(b.stock))}</div>
-        </div>`).join('') : '<div class="empty">Everything is well stocked.</div>';
-    }
+    if (state.stockWatch === undefined) return;
+    if (state.stockWatch === null) { stateMessage(watch, 'Could not load stock alerts.', loadStockWatch); return; }
+    watch.innerHTML = state.stockWatch.length ? state.stockWatch.map(b => `
+      <div class="mini-row">
+        <div><div class="who">${esc(b.title)}</div><div class="sub">${esc(b.author)}</div></div>
+        <div>${stockBadge(Number(b.stock))}</div>
+      </div>`).join('') : '<div class="empty">Everything is well stocked.</div>';
   }
 
   /* ---------------------------------- Catalog ---------------------------------- */
@@ -737,23 +957,30 @@
     if (state.books === undefined) { body.innerHTML = skeletonRows(5); return; }
     if (state.books === null) { stateMessage(body, state.booksError, loadBooks); return; }
 
-    const q = (document.getElementById('catalog-search').value || '').toLowerCase().trim();
-    const filter = document.getElementById('catalog-filter').value;
-    let rows = state.books.filter(b =>
-      (!q || b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q)) &&
-      (!filter || (filter === 'in' && b.stock > 8) || (filter === 'low' && b.stock > 0 && b.stock <= 8) || (filter === 'out' && b.stock === 0))
-    );
+    if (!state.books.length) {
+      body.innerHTML = '<tr><td colspan="5"><div class="empty">No books match your filters.</div></td></tr>';
+      renderPagination('catalog-pagination', state.booksMeta, state.booksPage, (p) => { state.booksPage = p; loadBooks(); });
+      return;
+    }
 
-    if (!rows.length) { body.innerHTML = `<tr><td colspan="5"><div class="empty">${state.books.length ? 'No books match your search.' : 'No books in the catalog yet — add your first one.'}</div></td></tr>`; return; }
-
-    body.innerHTML = rows.map(b => {
-      const cover = b.image_url || (b.id === 4 ? 'assets/harry-potter.jpg' : `assets/book-${b.id}.jpg`);
+    body.innerHTML = state.books.map(b => {
+      const imgUrl = safeImgUrl(b.image_url);
+      const initial = esc((b.title || 'B').trim().slice(0, 1).toUpperCase());
+      const hiddenBadge = b.is_active === false ? '<span class="badge hidden-book">Hidden</span>' : '';
+      const coverInner = imgUrl
+        ? `<img src="${esc(imgUrl)}" alt="" loading="lazy" data-fallback="${initial}">`
+        : initial;
       return `
       <tr>
-        <td data-label="Title"><div class="book-cell"><div class="cover-chip" style="${cover ? `background-image:url('${esc(cover)}')` : ''}"></div><div><div class="title">${esc(b.title)}</div><div class="author">${esc(b.author)}</div></div></div></td>
+        <td data-label="Title">
+          <div class="book-cell">
+            <div class="cover-chip">${coverInner}</div>
+            <div><div class="title">${esc(b.title)}</div><div class="author">${esc(b.author)} · ${esc(b.category)}</div></div>
+          </div>
+        </td>
         <td data-label="Price">${rupee(b.price)}</td>
         <td data-label="Copies Left">${b.stock}</td>
-        <td data-label="Status">${stockBadge(Number(b.stock))}</td>
+        <td data-label="Status">${stockBadge(Number(b.stock))}${hiddenBadge}</td>
         <td data-label="">
           <div class="row-actions">
             <button class="btn-text" data-edit="${b.id}">Edit</button>
@@ -763,31 +990,27 @@
       </tr>`;
     }).join('');
 
+    body.querySelectorAll('.cover-chip img').forEach(img => {
+      img.addEventListener('error', () => {
+        const chip = img.parentElement;
+        if (chip) chip.textContent = img.dataset.fallback || 'B';
+      }, { once: true });
+    });
     body.querySelectorAll('[data-edit]').forEach(btn => btn.addEventListener('click', () => openBookModal(state.books.find(b => String(b.id) === btn.dataset.edit))));
     body.querySelectorAll('[data-delete]').forEach(btn => btn.addEventListener('click', () => deleteBook(btn.dataset.delete)));
-  }
-
-  async function markOutOfStock(id) {
-    const book = state.books.find(b => String(b.id) === String(id));
-    if (!book) return;
-    try {
-      await BookHavenAdmin.books.update(id, { stock: 0 });
-      book.stock = 0;
-      renderCatalog(); renderOverview();
-      toast(`Marked “${book.title}” as out of stock.`, 'success');
-    } catch (err) {
-      toast(friendlyError(err, 'Could not update stock.'), 'error');
-    }
+    renderPagination('catalog-pagination', state.booksMeta, state.booksPage, (p) => { state.booksPage = p; loadBooks(); });
   }
 
   async function deleteBook(id) {
-    const book = state.books.find(b => String(b.id) === String(id));
-    if (!confirm(`Remove “${book ? book.title : 'this title'}” from the catalog? This can't be undone.`)) return;
+    const list = Array.isArray(state.books) ? state.books : [];
+    const book = list.find(b => String(b.id) === String(id));
+    const ok = await showConfirm('Delete book', `Remove “${book ? book.title : 'this title'}” from the catalog? This cannot be undone.`, 'Delete');
+    if (!ok) return;
     try {
       await BookHavenAdmin.books.remove(id);
-      await loadBooks(); // Always fetch fresh data
-      try { localStorage.setItem('bh_catalog_version', String(Date.now())); } catch {}
-      renderOverview();
+      if (list.length === 1 && state.booksPage > 1) state.booksPage -= 1;
+      await Promise.all([loadBooks(), loadStats(), loadStockWatch()]);
+      bumpCatalogVersion();
       toast('Book removed from the catalog.', 'success');
     } catch (err) {
       toast(friendlyError(err, 'Could not delete this book.'), 'error');
@@ -796,19 +1019,32 @@
 
   let editingBookId = null;
   function openBookModal(book) {
+    lastModalTrigger = document.activeElement;
     editingBookId = book ? book.id : null;
-    ['title','author','price','stock','category','image'].forEach(f => document.getElementById(`err-${f}`) && (document.getElementById(`err-${f}`).textContent = ''));
+    ['title', 'author', 'price', 'stock', 'image'].forEach(f => {
+      const el = document.getElementById(`err-${f}`);
+      if (el) el.textContent = '';
+    });
     document.getElementById('book-modal-title').textContent = book ? 'Edit book' : 'Add book';
     document.getElementById('f-title').value = book ? book.title : '';
     document.getElementById('f-author').value = book ? book.author : '';
-    document.getElementById('f-category').value = book ? (book.category || '') : '';
+    document.getElementById('f-category').value = (book && book.category) ? book.category : 'Fiction';
     document.getElementById('f-price').value = book ? book.price : '';
-    document.getElementById('f-stock').value = book ? book.stock : '';
+    document.getElementById('f-stock').value = book ? book.stock : '15';
     document.getElementById('f-image').value = book ? (book.image_url || '') : '';
+    document.getElementById('f-description').value = book ? (book.description || '') : '';
+    document.getElementById('f-ebook').checked = book ? Boolean(book.is_ebook) : false;
+    document.getElementById('f-active').checked = book ? (book.is_active !== false) : true;
     document.getElementById('book-modal').classList.add('active');
     document.getElementById('f-title').focus();
   }
-  function closeBookModal() { document.getElementById('book-modal').classList.remove('active'); }
+  function closeBookModal() {
+    document.getElementById('book-modal').classList.remove('active');
+    if (lastModalTrigger && typeof lastModalTrigger.focus === 'function') {
+      try { lastModalTrigger.focus(); } catch {}
+      lastModalTrigger = null;
+    }
+  }
 
   function bindBookModal() {
     document.getElementById('add-book-btn').addEventListener('click', () => openBookModal(null));
@@ -820,22 +1056,27 @@
     saveBtn.addEventListener('click', async () => {
       const title = document.getElementById('f-title').value.trim();
       const author = document.getElementById('f-author').value.trim();
-      const category = document.getElementById('f-category').value.trim();
+      const category = document.getElementById('f-category').value;
       const image_url = document.getElementById('f-image').value.trim();
-      const price = document.getElementById('f-price').value;
-      const stock = document.getElementById('f-stock').value;
+      const description = document.getElementById('f-description').value.trim();
+      const is_ebook = document.getElementById('f-ebook').checked;
+      const is_active = document.getElementById('f-active').checked;
+      const price = String(document.getElementById('f-price').value ?? '').trim();
+      const stock = String(document.getElementById('f-stock').value ?? '').trim();
 
       let valid = true;
       const setErr = (f, msg) => { document.getElementById(`err-${f}`).textContent = msg; if (msg) valid = false; };
       setErr('title', title ? '' : 'Title is required.');
       setErr('author', author ? '' : 'Author is required.');
-      setErr('price', (price !== '' && Number(price) >= 0) ? '' : 'Enter a valid price.');
-      setErr('stock', (stock !== '' && Number.isInteger(Number(stock)) && Number(stock) >= 0) ? '' : 'Enter a valid stock quantity.');
+      setErr('price', (/^\d+$/.test(price) && Number(price) >= 0 && Number(price) <= 1000000) ? '' : 'Enter a whole-number price (₹0–₹10,00,000).');
+      setErr('stock', (/^\d+$/.test(stock) && Number(stock) >= 0 && Number(stock) <= 1000000) ? '' : 'Enter a valid stock quantity (0–10,00,000).');
+      setErr('image', (image_url && /^(javascript|data|vbscript):/i.test(image_url)) ? 'Unsafe URL scheme is not allowed.' : '');
       if (!valid) return;
 
-      const payload = { title, author, price: Number(price), stock: Number(stock) };
-      if (category) payload.category = category;
-      if (image_url) payload.image_url = image_url;
+      const payload = {
+        title, author, category, price: Number(price), stock: Number(stock),
+        image_url, description, is_ebook, is_active,
+      };
 
       saveBtn.disabled = true; saveBtn.textContent = 'Saving…';
       try {
@@ -844,12 +1085,12 @@
           toast('Book updated.', 'success');
         } else {
           await BookHavenAdmin.books.create(payload);
+          state.booksPage = 1;
           toast('Book added to the catalog.', 'success');
         }
-        await loadBooks(); // Always fetch fresh data
+        await Promise.all([loadBooks(), loadStats(), loadStockWatch()]);
         closeBookModal();
-        try { localStorage.setItem('bh_catalog_version', String(Date.now())); } catch {}
-        renderOverview();
+        bumpCatalogVersion();
       } catch (err) {
         toast(friendlyError(err, 'Could not save this book.'), 'error');
       } finally {
@@ -860,19 +1101,21 @@
 
   /* ---------------------------------- Orders ---------------------------------- */
   function orderStatusOptions(current) {
-    const options = ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'];
+    const options = ['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled', 'Refunded'];
     return options.map(o => `<option value="${o}" ${o === current ? 'selected' : ''}>${o}</option>`).join('');
   }
   function renderOrders() {
     const body = document.getElementById('orders-body');
     if (state.orders === undefined) { body.innerHTML = skeletonRows(6); return; }
     if (state.orders === null) { stateMessage(body, state.ordersError, loadOrders); return; }
-    const filter = document.getElementById('orders-filter').value;
-    const rows = state.orders.filter(o => !filter || o.status === filter);
-    if (!rows.length) { body.innerHTML = `<tr><td colspan="6"><div class="empty">${state.orders.length ? 'No orders match this filter.' : 'No orders yet.'}</div></td></tr>`; return; }
-    body.innerHTML = rows.map(o => `
+    if (!state.orders.length) {
+      body.innerHTML = '<tr><td colspan="6"><div class="empty">No orders match this filter.</div></td></tr>';
+      renderPagination('orders-pagination', state.ordersMeta, state.ordersPage, (p) => { state.ordersPage = p; loadOrders(); });
+      return;
+    }
+    body.innerHTML = state.orders.map(o => `
       <tr>
-        <td data-label="Order">${esc(o.id)}</td>
+        <td data-label="Order">${esc(o.tracking_id || ('#' + o.id))}</td>
         <td data-label="Customer">${esc(o.customer)}</td>
         <td data-label="Date">${fmtDate(o.date)}</td>
         <td data-label="Items">${o.items}</td>
@@ -882,6 +1125,7 @@
         </td>
       </tr>`).join('');
     body.querySelectorAll('[data-order]').forEach(sel => sel.addEventListener('change', () => updateOrderStatus(sel.dataset.order, sel.value)));
+    renderPagination('orders-pagination', state.ordersMeta, state.ordersPage, (p) => { state.ordersPage = p; loadOrders(); });
   }
   async function updateOrderStatus(id, status) {
     const o = state.orders.find(x => String(x.id) === String(id));
@@ -889,8 +1133,9 @@
     if (o) o.status = status;
     try {
       await BookHavenAdmin.orders.updateStatus(id, status);
-      renderOverview();
-      toast(`Order ${id} marked ${status}.`, 'success');
+      await Promise.all([loadOrders(), loadStats(), loadBooks(), loadStockWatch()]);
+      bumpCatalogVersion();
+      toast(`Order ${o?.tracking_id || id} marked ${status}.`, 'success');
     } catch (err) {
       if (o) o.status = prev;
       renderOrders();
@@ -903,16 +1148,18 @@
     const body = document.getElementById('reviews-body');
     if (state.reviews === undefined) { body.innerHTML = skeletonRows(6); return; }
     if (state.reviews === null) { stateMessage(body, state.reviewsError, loadReviews); return; }
-    const filter = document.getElementById('reviews-filter').value;
-    const rows = state.reviews.filter(r => !filter || r.status === filter);
-    if (!rows.length) { body.innerHTML = `<tr><td colspan="6"><div class="empty">Nothing here.</div></td></tr>`; return; }
-    body.innerHTML = rows.map(r => `
+    if (!state.reviews.length) {
+      body.innerHTML = '<tr><td colspan="6"><div class="empty">Nothing here.</div></td></tr>';
+      renderPagination('reviews-pagination', state.reviewsMeta, state.reviewsPage, (p) => { state.reviewsPage = p; loadReviews(); });
+      return;
+    }
+    body.innerHTML = state.reviews.map(r => `
       <tr>
         <td data-label="Book">${esc(r.book)}</td>
         <td data-label="Reviewer">${esc(r.reviewer)}</td>
         <td data-label="Rating">${stars(r.rating)}</td>
         <td data-label="Review" class="review-text">${esc(r.text)}</td>
-        <td data-label="Status"><span class="badge ${r.status}">${r.status === 'pending' ? 'Pending' : 'Approved'}</span></td>
+        <td data-label="Status"><span class="badge ${esc(r.status)}">${r.status === 'pending' ? 'Pending' : (r.status === 'approved' ? 'Approved' : esc(r.status))}</span></td>
         <td data-label="">
           <div class="row-actions">
             ${r.status === 'pending' ? `<button class="btn-text" data-approve="${r.id}">Approve</button>` : ''}
@@ -922,24 +1169,25 @@
       </tr>`).join('');
     body.querySelectorAll('[data-approve]').forEach(btn => btn.addEventListener('click', () => approveReview(btn.dataset.approve)));
     body.querySelectorAll('[data-delrev]').forEach(btn => btn.addEventListener('click', () => deleteReview(btn.dataset.delrev)));
+    renderPagination('reviews-pagination', state.reviewsMeta, state.reviewsPage, (p) => { state.reviewsPage = p; loadReviews(); });
   }
   async function approveReview(id) {
     try {
       await BookHavenAdmin.reviews.approve(id);
-      const r = state.reviews.find(x => String(x.id) === String(id));
-      if (r) r.status = 'approved';
-      renderReviews(); renderOverview();
+      await Promise.all([loadReviews(), loadStats()]);
+      bumpCatalogVersion();
       toast('Review approved.', 'success');
     } catch (err) {
       toast(friendlyError(err, 'Could not approve this review.'), 'error');
     }
   }
   async function deleteReview(id) {
-    if (!confirm('Delete this review?')) return;
+    if (!await showConfirm('Delete review', 'Permanently delete this customer review?', 'Delete')) return;
     try {
       await BookHavenAdmin.reviews.remove(id);
-      state.reviews = state.reviews.filter(r => String(r.id) !== String(id));
-      renderReviews(); renderOverview();
+      if (Array.isArray(state.reviews) && state.reviews.length === 1 && state.reviewsPage > 1) state.reviewsPage -= 1;
+      await Promise.all([loadReviews(), loadStats()]);
+      bumpCatalogVersion();
       toast('Review deleted.', 'success');
     } catch (err) {
       toast(friendlyError(err, 'Could not delete this review.'), 'error');
@@ -951,34 +1199,42 @@
     const body = document.getElementById('accounts-body');
     if (state.accounts === undefined) { body.innerHTML = skeletonRows(6); return; }
     if (state.accounts === null) { stateMessage(body, state.accountsError, loadAccounts); return; }
-    const q = (document.getElementById('accounts-search').value || '').toLowerCase().trim();
-    const rows = state.accounts.filter(a => !q || a.name.toLowerCase().includes(q) || a.email.toLowerCase().includes(q));
-    if (!rows.length) { body.innerHTML = `<tr><td colspan="6"><div class="empty">No accounts match.</div></td></tr>`; return; }
-    body.innerHTML = rows.map(a => `
+    if (!state.accounts.length) {
+      body.innerHTML = '<tr><td colspan="6"><div class="empty">No accounts match.</div></td></tr>';
+      renderPagination('accounts-pagination', state.accountsMeta, state.accountsPage, (p) => { state.accountsPage = p; loadAccounts(); });
+      return;
+    }
+    body.innerHTML = state.accounts.map(a => {
+      const isSelf = currentUser && Number(a.id) === Number(currentUser.id);
+      const isProtected = a.is_superuser || a.role === 'Superuser';
+      let actionHtml = '';
+      if (isSelf) actionHtml = '<span class="tag-muted">You</span>';
+      else if (isProtected) actionHtml = '<span class="tag-muted">Protected</span>';
+      else actionHtml = `<button class="btn-text ${a.status === 'banned' ? '' : 'danger'}" data-ban="${a.id}">${a.status === 'banned' ? 'Unban' : 'Ban'}</button>`;
+      const displayName = a.name || (a.email ? a.email.split('@')[0] : 'Account');
+      return `
       <tr>
-        <td data-label="Name">${esc(a.name)}</td>
+        <td data-label="Name">${esc(displayName)}</td>
         <td data-label="Email">${esc(a.email)}</td>
         <td data-label="Joined">${fmtDate(a.joined)}</td>
         <td data-label="Role">${esc(a.role)}</td>
         <td data-label="Status"><span class="badge ${a.status === 'banned' ? 'banned' : 'active-acc'}">${a.status === 'banned' ? 'Banned' : 'Active'}</span></td>
-        <td data-label="">
-          <div class="row-actions">
-            <button class="btn-text ${a.status === 'banned' ? '' : 'danger'}" data-ban="${a.id}">${a.status === 'banned' ? 'Unban' : 'Ban'}</button>
-          </div>
-        </td>
-      </tr>`).join('');
+        <td data-label=""><div class="row-actions">${actionHtml}</div></td>
+      </tr>`;
+    }).join('');
     body.querySelectorAll('[data-ban]').forEach(btn => btn.addEventListener('click', () => toggleBan(btn.dataset.ban)));
+    renderPagination('accounts-pagination', state.accountsMeta, state.accountsPage, (p) => { state.accountsPage = p; loadAccounts(); });
   }
   async function toggleBan(id) {
     const a = state.accounts.find(x => String(x.id) === String(id));
     if (!a) return;
+    const label = a.name || a.email || 'this account';
     const nextBanned = a.status !== 'banned';
-    if (nextBanned && !confirm(`Ban ${a.name}? They won't be able to sign in.`)) return;
+    if (nextBanned && !await showConfirm('Ban account', `Ban ${label}? They will no longer be able to sign in.`, 'Ban')) return;
     try {
       await BookHavenAdmin.accounts.setBanned(id, nextBanned);
-      a.status = nextBanned ? 'banned' : 'active';
-      renderAccounts();
-      toast(nextBanned ? `${a.name} has been banned.` : `${a.name} has been unbanned.`, 'success');
+      await Promise.all([loadAccounts(), loadStats()]);
+      toast(nextBanned ? `${label} has been banned.` : `${label} has been unbanned.`, 'success');
     } catch (err) {
       toast(friendlyError(err, 'Could not update this account.'), 'error');
     }

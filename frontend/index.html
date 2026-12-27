@@ -7,7 +7,7 @@
   <title>BookHaven — Discover Your Next Great Read</title>
   <meta name="description"
     content="BookHaven is an editorial online bookstore featuring curated bestsellers, timeless classics, thought-provoking non-fiction, and instant eBooks." />
-  
+
   <!-- Favicon / Brand Symbol -->
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 
@@ -38,14 +38,11 @@
   <!-- Razorpay Standard Checkout SDK -->
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=34">
 </head>
 
 <body>
-  <!-- =====================================================================
-       CINEMATIC INTRO OVERLAY
-       Plays Intro.mp4 on first visit / new session. Can be skipped or replayed.
-       ===================================================================== -->
+  <!-- CINEMATIC INTRO OVERLAY -->
   <div id="intro-overlay" class="intro-overlay" aria-label="BookHaven Cinematic Opening" role="dialog" aria-modal="true">
     <div class="intro-video-wrapper">
       <video id="intro-video" class="intro-video" muted playsinline preload="auto">
@@ -66,7 +63,6 @@
   <!-- Header -->
   <header id="main-header">
     <div class="header-inner">
-      <!-- Mobile Menu Toggle -->
       <button class="mobile-nav-toggle" id="mobile-nav-toggle" aria-label="Toggle navigation menu">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
           <line x1="3" y1="6" x2="21" y2="6"></line>
@@ -75,7 +71,6 @@
         </svg>
       </button>
 
-      <!-- Literary Brand Logo -->
       <a href="#home" class="brand-logo" aria-label="BookHaven Homepage">
         <div class="brand-monogram">
           <svg width="26" height="26" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -94,7 +89,6 @@
         </div>
       </a>
 
-      <!-- Primary Navigation -->
       <nav class="nav-desktop" id="main-nav">
         <ul class="nav-links">
           <li><a href="#home" class="nav-link active">Home</a></li>
@@ -108,9 +102,7 @@
         </ul>
       </nav>
 
-      <!-- Search & User Actions -->
       <div class="header-actions">
-        <!-- Search Trigger -->
         <div class="search-trigger-wrap">
           <button class="search-trigger-btn" id="search-trigger-btn" aria-label="Open search">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -122,7 +114,6 @@
           </button>
         </div>
 
-        <!-- Wishlist Button -->
         <button class="action-icon-btn" id="wishlist-btn-header" aria-label="View Reading Wishlist">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
@@ -130,11 +121,10 @@
           <span class="badge-count" id="wishlist-count">0</span>
         </button>
 
-        <!-- User Account Menu -->
         <div class="user-account-dropdown" id="user-account-dropdown" style="position: relative; display: none;">
-          <div class="user-avatar" id="user-avatar" title="Account Menu" style="display: none;">
+          <button type="button" class="user-avatar" id="user-avatar" title="Account Menu" aria-label="Open account menu" style="display: none;">
             <span>A</span>
-          </div>
+          </button>
           <div class="user-menu" id="user-menu">
             <div class="user-menu-header">
               <div class="user-menu-name" id="menu-user-name">Guest Reader</div>
@@ -156,7 +146,7 @@
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
               <span>Preferences</span>
             </a>
-            <a href="/admin/" class="user-menu-item" id="admin-panel-link" style="display: none;" target="_blank">
+            <a href="admin.html" class="user-menu-item" id="admin-panel-link" style="display: none;">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path></svg>
               <span>Admin Console</span>
             </a>
@@ -168,8 +158,7 @@
         </div>
 
         <button class="btn btn-outline" id="login-btn">Sign In</button>
-        
-        <!-- Cart Drawer Button -->
+
         <button class="btn btn-primary btn-cart" id="cart-btn" aria-label="View Shopping Bag">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
@@ -202,9 +191,7 @@
   </div>
   <div class="drawer-backdrop" id="drawer-backdrop"></div>
 
-  <!-- =====================================================================
-       HOMEPAGE HERO: CINEMATIC CONTINUATION
-       ===================================================================== -->
+  <!-- HOMEPAGE HERO -->
   <section class="hero-editorial" id="home">
     <div class="hero-editorial-container">
       <div class="hero-editorial-text">
@@ -246,7 +233,6 @@
         </div>
       </div>
 
-      <!-- Atmospheric Hero Book Composition -->
       <div class="hero-editorial-visual">
         <div class="hero-book-showcase">
           <div class="hero-ambient-glow"></div>
@@ -271,9 +257,7 @@
     </div>
   </section>
 
-  <!-- =====================================================================
-       CATEGORY DISCOVERY (Part 8)
-       ===================================================================== -->
+  <!-- CATEGORY DISCOVERY -->
   <section class="section-categories" id="categories">
     <div class="container">
       <div class="section-header">
@@ -284,7 +268,7 @@
 
       <div class="category-cards-grid">
         <div class="category-card" data-category="Fiction">
-          <div class="category-card-bg" style="background-image: linear-gradient(180deg, rgba(17,16,14,0.3) 0%, rgba(17,16,14,0.85) 100%), url('assets/cat-fiction.jpg');"></div>
+          <div class="category-card-bg" style="background-image: linear-gradient(180deg, rgba(17,16,14,0.45) 0%, rgba(17,16,14,0.9) 100%), url('assets/cat-fiction.jpg');"></div>
           <div class="category-card-content">
             <span class="category-card-number">01</span>
             <h3 class="category-card-title">Fiction</h3>
@@ -294,7 +278,7 @@
         </div>
 
         <div class="category-card" data-category="Self-Help">
-          <div class="category-card-bg" style="background-image: linear-gradient(180deg, rgba(17,16,14,0.3) 0%, rgba(17,16,14,0.85) 100%), url('assets/cat-nonfiction.jpg');"></div>
+          <div class="category-card-bg" style="background-image: linear-gradient(180deg, rgba(17,16,14,0.35) 0%, rgba(17,16,14,0.88) 100%), url('assets/cat-nonfiction.jpg');"></div>
           <div class="category-card-content">
             <span class="category-card-number">02</span>
             <h3 class="category-card-title">Self Development</h3>
@@ -304,17 +288,17 @@
         </div>
 
         <div class="category-card" data-category="Business">
-          <div class="category-card-bg" style="background-image: linear-gradient(180deg, rgba(17,16,14,0.3) 0%, rgba(17,16,14,0.85) 100%), url('assets/cat-business.jpg');"></div>
+          <div class="category-card-bg" style="background-image: linear-gradient(180deg, rgba(17,16,14,0.35) 0%, rgba(17,16,14,0.88) 100%), url('assets/cat-business.jpg');"></div>
           <div class="category-card-content">
             <span class="category-card-number">03</span>
-            <h3 class="category-card-title">Business & Strategy</h3>
+            <h3 class="category-card-title">Business &amp; Strategy</h3>
             <p class="category-card-desc">Think better. Build enduring enterprises.</p>
             <span class="category-card-link">Browse Business &rarr;</span>
           </div>
         </div>
 
         <div class="category-card" data-category="Sci-Fi">
-          <div class="category-card-bg" style="background-image: linear-gradient(180deg, rgba(17,16,14,0.3) 0%, rgba(17,16,14,0.85) 100%), url('assets/cat-scifi.jpg');"></div>
+          <div class="category-card-bg" style="background-image: linear-gradient(180deg, rgba(17,16,14,0.35) 0%, rgba(17,16,14,0.88) 100%), url('assets/cat-scifi.jpg');"></div>
           <div class="category-card-content">
             <span class="category-card-number">04</span>
             <h3 class="category-card-title">Science Fiction</h3>
@@ -324,7 +308,7 @@
         </div>
 
         <div class="category-card" data-category="Classics">
-          <div class="category-card-bg" style="background-image: linear-gradient(180deg, rgba(17,16,14,0.3) 0%, rgba(17,16,14,0.85) 100%), url('assets/cat-classics.jpg');"></div>
+          <div class="category-card-bg" style="background-image: linear-gradient(180deg, rgba(17,16,14,0.35) 0%, rgba(17,16,14,0.88) 100%), url('assets/cat-classics.jpg');"></div>
           <div class="category-card-content">
             <span class="category-card-number">05</span>
             <h3 class="category-card-title">Timeless Classics</h3>
@@ -334,10 +318,10 @@
         </div>
 
         <div class="category-card" data-category="Biography">
-          <div class="category-card-bg" style="background-image: linear-gradient(180deg, rgba(17,16,14,0.3) 0%, rgba(17,16,14,0.85) 100%), url('assets/cat-mystery.jpg');"></div>
+          <div class="category-card-bg" style="background-image: linear-gradient(180deg, rgba(17,16,14,0.35) 0%, rgba(17,16,14,0.88) 100%), url('assets/cat-mystery.jpg');"></div>
           <div class="category-card-content">
             <span class="category-card-number">06</span>
-            <h3 class="category-card-title">Biography & Memoirs</h3>
+            <h3 class="category-card-title">Biography &amp; Memoirs</h3>
             <p class="category-card-desc">Extraordinary lives, decisions, and legacies worth knowing.</p>
             <span class="category-card-link">Browse Biographies &rarr;</span>
           </div>
@@ -346,9 +330,7 @@
     </div>
   </section>
 
-  <!-- =====================================================================
-       CURATED CATALOG (Part 9 & 10)
-       ===================================================================== -->
+  <!-- CURATED CATALOG -->
   <main class="main-catalog-section" id="books">
     <div class="container">
       <div class="section-header">
@@ -357,7 +339,6 @@
         <p class="section-subtitle">Books worth making room on your bookshelf for.</p>
       </div>
 
-      <!-- Filter Controls -->
       <div class="filter-bar">
         <div class="filter-pills-scroll">
           <button class="filter-pill active" data-category="all">All Titles</button>
@@ -373,14 +354,11 @@
         <div class="catalog-results-count" id="catalog-count-display">Showing all titles</div>
       </div>
 
-      <!-- Books Grid -->
       <div class="books-grid" id="books-container"></div>
     </div>
   </main>
 
-  <!-- =====================================================================
-       BESTSELLERS SECTION WITH TABS (Part 11)
-       ===================================================================== -->
+  <!-- BESTSELLERS -->
   <section class="section-bestsellers" id="bestsellers">
     <div class="container">
       <div class="section-header">
@@ -401,9 +379,7 @@
     </div>
   </section>
 
-  <!-- =====================================================================
-       TRENDING RANKED CAROUSEL (Part 12)
-       ===================================================================== -->
+  <!-- TRENDING RANKED CAROUSEL -->
   <section class="section-trending" id="trending">
     <div class="container">
       <div class="section-header-split">
@@ -428,9 +404,7 @@
     </div>
   </section>
 
-  <!-- =====================================================================
-       NEW ARRIVALS (Part 13)
-       ===================================================================== -->
+  <!-- NEW ARRIVALS -->
   <section class="section-new-arrivals" id="new-arrivals">
     <div class="container">
       <div class="section-header">
@@ -442,15 +416,12 @@
     </div>
   </section>
 
-  <!-- =====================================================================
-       THE BOOKHAVEN JOURNAL (Part 14)
-       Editorial magazine section establishing the brand identity
-       ===================================================================== -->
+  <!-- THE BOOKHAVEN JOURNAL -->
   <section class="section-journal" id="journal">
     <div class="container">
       <div class="section-header">
         <div class="section-kicker">THE BOOKHAVEN JOURNAL</div>
-        <h2 class="section-title">Essays, Guides & Literary Notes</h2>
+        <h2 class="section-title">Essays, Guides &amp; Literary Notes</h2>
         <p class="section-subtitle">Reflections on reading, curated recommendations, and dialogues with the written word.</p>
       </div>
 
@@ -463,7 +434,7 @@
             <div class="journal-meta">October 2026 • 6 min read</div>
             <h3 class="journal-title">What to Read When You Need a Fresh Start</h3>
             <p class="journal-excerpt">From ancient Stoic reflections to modern habit architecture, five volumes designed to reset your mental landscape.</p>
-            <a href="#books" class="journal-read-more">Read Essay &rarr;</a>
+            <button type="button" class="journal-read-more" data-essay-id="0">Read Essay &rarr;</button>
           </div>
         </article>
 
@@ -475,7 +446,7 @@
             <div class="journal-meta">September 2026 • 8 min read</div>
             <h3 class="journal-title">7 Books That Will Radically Shift How You Think</h3>
             <p class="journal-excerpt">How deep work, probabilistic thinking, and behavioral psychology rewire the decisions you make every morning.</p>
-            <a href="#books" class="journal-read-more">Read Essay &rarr;</a>
+            <button type="button" class="journal-read-more" data-essay-id="1">Read Essay &rarr;</button>
           </div>
         </article>
 
@@ -487,16 +458,14 @@
             <div class="journal-meta">August 2026 • 5 min read</div>
             <h3 class="journal-title">The Underrated Classics Truly Worth Re-Reading</h3>
             <p class="journal-excerpt">Why returning to Orwell, Fitzgerald, and Lee as an adult unlocks layers that school syllabi never revealed.</p>
-            <a href="#books" class="journal-read-more">Read Essay &rarr;</a>
+            <button type="button" class="journal-read-more" data-essay-id="2">Read Essay &rarr;</button>
           </div>
         </article>
       </div>
     </div>
   </section>
 
-  <!-- =====================================================================
-       THE BOOKHAVEN EDIT (Offers - Part 15)
-       ===================================================================== -->
+  <!-- THE BOOKHAVEN EDIT (Offers) -->
   <section class="section-offers" id="offers">
     <div class="container">
       <div class="section-header">
@@ -508,9 +477,7 @@
     </div>
   </section>
 
-  <!-- =====================================================================
-       READ ANYWHERE (eBook Experience - Part 16)
-       ===================================================================== -->
+  <!-- READ ANYWHERE (eBook Experience) -->
   <section class="section-ebook-feature" id="ebooks">
     <div class="container">
       <div class="ebook-feature-card">
@@ -560,10 +527,8 @@
     </div>
   </section>
 
-  <!-- =====================================================================
-       LIVE SEARCH DRAWER / MODAL (Part 18)
-       ===================================================================== -->
-  <div class="search-modal" id="search-modal" aria-hidden="true">
+  <!-- LIVE SEARCH MODAL -->
+  <div class="search-modal" id="search-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Search books">
     <div class="search-modal-backdrop" id="search-modal-backdrop"></div>
     <div class="search-modal-container">
       <div class="search-input-header">
@@ -571,7 +536,7 @@
           <circle cx="11" cy="11" r="8"></circle>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
-        <input type="text" id="global-search-input" class="global-search-input" placeholder="Search by title, author, category, or keyword..." autocomplete="off" />
+        <input type="text" id="global-search-input" class="global-search-input" placeholder="Search books or authors…" autocomplete="off" />
         <button class="search-modal-close" id="search-modal-close" aria-label="Close search">&times;</button>
       </div>
 
@@ -579,40 +544,35 @@
         <div class="search-tags-section">
           <div class="search-tags-label">Popular Searches</div>
           <div class="search-tags-list">
-            <button class="search-tag" data-query="Atomic Habits">Atomic Habits</button>
-            <button class="search-tag" data-query="Sapiens">Sapiens</button>
-            <button class="search-tag" data-query="Fiction">Fiction</button>
-            <button class="search-tag" data-query="Dune">Dune</button>
-            <button class="search-tag" data-query="Self-Help">Self-Help</button>
-            <button class="search-tag" data-query="Steve Jobs">Steve Jobs</button>
+            <button type="button" class="search-tag" data-query="Atomic Habits">Atomic Habits</button>
+            <button type="button" class="search-tag" data-query="Sapiens">Sapiens</button>
+            <button type="button" class="search-tag" data-query="Fiction">Fiction</button>
+            <button type="button" class="search-tag" data-query="Dune">Dune</button>
+            <button type="button" class="search-tag" data-query="Self-Help">Self-Help</button>
+            <button type="button" class="search-tag" data-query="Steve Jobs">Steve Jobs</button>
           </div>
         </div>
 
         <div class="search-results-section">
           <div class="search-tags-label" id="search-results-heading">Suggested Books</div>
-          <div class="search-results-list" id="search-results-list">
-            <!-- Dynamically injected -->
-          </div>
+          <div class="search-results-list" id="search-results-list"></div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- =====================================================================
-       SLIDE-OVER CART DRAWER (Part 19)
-       ===================================================================== -->
-  <div class="cart-drawer-overlay modal" id="cart-modal" aria-hidden="true" role="dialog" aria-modal="true">
-    <div class="cart-drawer-backdrop" id="cart-drawer-backdrop" data-close-modal onclick="closeCart()"></div>
+  <!-- SLIDE-OVER CART DRAWER -->
+  <div class="cart-drawer-overlay modal" id="cart-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Shopping Bag">
+    <div class="cart-drawer-backdrop" id="cart-drawer-backdrop" data-close-modal></div>
     <div class="cart-drawer-container">
       <div class="cart-drawer-header">
         <div class="cart-header-title-wrap">
           <h2 class="cart-drawer-title">Shopping Bag</h2>
           <span class="cart-drawer-subtitle" id="cart-item-count-label">0 items</span>
         </div>
-        <button class="cart-drawer-close close-modal" data-close-modal id="cart-close-btn" onclick="closeCart()" aria-label="Close shopping bag">&times;</button>
+        <button type="button" class="cart-drawer-close close-modal" data-close-modal id="cart-close-btn" aria-label="Close shopping bag">&times;</button>
       </div>
 
-      <!-- Free Shipping Meter -->
       <div class="free-shipping-meter" id="free-shipping-meter">
         <div class="meter-text" id="free-shipping-text">Add ₹999 for free standard courier delivery</div>
         <div class="meter-track">
@@ -620,14 +580,22 @@
         </div>
       </div>
 
-      <!-- Cart Items List -->
       <div class="cart-drawer-items" id="cart-items"></div>
 
-      <!-- Cart Footer -->
       <div class="cart-drawer-footer">
+        <div class="cart-coupon-row">
+          <input type="text" id="cart-coupon-input" class="cart-coupon-input" placeholder="Promo code" maxlength="30" autocomplete="off" />
+          <button type="button" id="cart-apply-coupon-btn" class="btn btn-outline cart-coupon-btn">Apply</button>
+        </div>
+        <div class="cart-coupon-status" id="cart-coupon-status" style="display:none;"></div>
+
         <div class="cart-summary-row">
           <span>Subtotal</span>
           <span id="cart-subtotal">₹0</span>
+        </div>
+        <div class="cart-summary-row cart-discount-row" id="cart-discount-row" style="display:none;">
+          <span id="cart-discount-label">Promo Discount</span>
+          <span id="cart-discount-value">-₹0</span>
         </div>
         <div class="cart-summary-row">
           <span>Courier Shipping</span>
@@ -649,16 +617,13 @@
     </div>
   </div>
 
-  <!-- =====================================================================
-       EDITORIAL SPLIT AUTHENTICATION MODAL (Part 21)
-       ===================================================================== -->
+  <!-- EDITORIAL SPLIT AUTHENTICATION MODAL -->
   <div class="modal auth-modal-editorial" id="login-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="auth-title">
     <div class="modal-backdrop" data-close-modal></div>
     <div class="modal-content auth-modal-content">
-      <button class="close-modal" id="login-close-btn" data-close-modal aria-label="Close dialog">&times;</button>
-      
+      <button type="button" class="close-modal" id="login-close-btn" data-close-modal aria-label="Close sign in dialog">&times;</button>
+
       <div class="auth-split-grid">
-        <!-- Editorial Visual Side -->
         <div class="auth-visual-side">
           <div class="auth-visual-inner">
             <div class="auth-brand-mark">
@@ -674,16 +639,14 @@
           </div>
         </div>
 
-        <!-- Form Side -->
         <div class="auth-form-side">
           <div class="modal-header">
             <div class="section-kicker">PATRON ACCESS</div>
             <h2 class="modal-title" id="auth-title">Welcome to BookHaven</h2>
-            <p class="modal-subtitle">Sign in to manage your reading wishlist, order tracking, and library.</p>
+            <p class="modal-subtitle" id="auth-subtitle">Sign in to manage your reading wishlist, order tracking, and library.</p>
             <div class="form-error-msg general-error" id="error-auth-general" style="display:none;"></div>
           </div>
 
-          <!-- Sign In Form -->
           <form class="auth-form" id="login-form" novalidate>
             <div class="form-group">
               <label class="form-label" for="login-email">Email Address</label>
@@ -699,15 +662,12 @@
               <div class="form-error-msg" id="error-login-password"></div>
             </div>
             <button type="submit" class="btn btn-editorial-primary btn-full" id="login-submit-btn">Sign In to Library</button>
-            <div class="divider"><span>or continue with</span></div>
-            <div id="google-login-container" style="display:flex;justify-content:center;margin-top:0.5rem;"></div>
             <div class="create-account-link">
               <span>New to BookHaven? </span>
               <a href="#" id="to-signup">Create a Reader Account</a>
             </div>
           </form>
 
-          <!-- Signup Form -->
           <form class="auth-form" id="signup-form" style="display:none;" novalidate>
             <div class="form-group">
               <label class="form-label" for="signup-name">Full Name</label>
@@ -730,8 +690,6 @@
               <div class="form-error-msg" id="error-signup-confirm"></div>
             </div>
             <button type="submit" class="btn btn-editorial-primary btn-full" id="signup-submit-btn">Create Account</button>
-            <div class="divider"><span>or sign up with</span></div>
-            <div id="google-signup-container" style="display:flex;justify-content:center;margin-top:0.5rem;"></div>
             <div class="create-account-link">
               <span>Already have an account? </span>
               <a href="#" id="to-login">Sign in</a>
@@ -742,72 +700,80 @@
     </div>
   </div>
 
-  <!-- Other Modals (Preserved IDs for script.js & api.js) -->
   <!-- Checkout Modal -->
-  <div class="modal" id="payment-modal" aria-hidden="true">
+  <div class="modal" id="payment-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Checkout payment">
     <div class="modal-backdrop" data-close-modal></div>
     <div class="modal-content payment-modal-content">
-      <button class="close-modal" id="payment-close-btn" data-close-modal aria-label="Close dialog">&times;</button>
+      <button type="button" class="close-modal" id="payment-close-btn" data-close-modal aria-label="Close payment dialog">&times;</button>
       <div id="payment-modal-body"></div>
     </div>
   </div>
 
   <!-- Orders Modal -->
-  <div class="modal" id="orders-modal" aria-hidden="true">
+  <div class="modal" id="orders-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Order history">
     <div class="modal-backdrop" data-close-modal></div>
     <div class="modal-content orders-modal-content">
-      <button class="close-modal" id="orders-close-btn" data-close-modal aria-label="Close dialog">&times;</button>
+      <button type="button" class="close-modal" id="orders-close-btn" data-close-modal aria-label="Close orders dialog">&times;</button>
       <div id="orders-modal-body"></div>
     </div>
   </div>
 
   <!-- Tracking Modal -->
-  <div class="modal" id="tracking-modal" aria-hidden="true">
+  <div class="modal" id="tracking-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Track order">
     <div class="modal-backdrop" data-close-modal></div>
     <div class="modal-content tracking-modal-content">
-      <button class="close-modal" id="tracking-close-btn" data-close-modal aria-label="Close dialog">&times;</button>
+      <button type="button" class="close-modal" id="tracking-close-btn" data-close-modal aria-label="Close tracking dialog">&times;</button>
       <div id="tracking-modal-body"></div>
     </div>
   </div>
 
+  <!-- Refund Tracking Modal -->
+  <div class="modal" id="refund-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Refund tracker">
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-content refund-modal-content">
+      <button type="button" class="close-modal" id="refund-close-btn" data-close-modal aria-label="Close refund dialog">&times;</button>
+      <div id="refund-modal-body"></div>
+    </div>
+  </div>
+
   <!-- Review Modal -->
-  <div class="modal" id="review-modal" aria-hidden="true">
+  <div class="modal" id="review-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Book reviews">
     <div class="modal-backdrop" data-close-modal></div>
     <div class="modal-content review-modal-content">
-      <button class="close-modal" id="review-close-btn" data-close-modal aria-label="Close dialog">&times;</button>
+      <button type="button" class="close-modal" id="review-close-btn" data-close-modal aria-label="Close reviews dialog">&times;</button>
       <div id="review-modal-body"></div>
     </div>
   </div>
 
-  <!-- Lightbox (Photo Preview Modal) -->
-  <div class="lightbox" id="lightbox" aria-hidden="true" style="display: none;">
-    <div class="lightbox-backdrop" onclick="closeLightbox()"></div>
-    <div class="lightbox-content">
-      <button class="lightbox-close" id="lightbox-close" onclick="closeLightbox()" aria-label="Close photo preview">&times;</button>
-      <img id="lightbox-img" src="" alt="Review photo" style="display: none;" />
+  <!-- Journal Essay Reader Modal -->
+  <div class="modal" id="essay-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="essay-modal-title">
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-content essay-modal-content">
+      <button type="button" class="close-modal" id="essay-close-btn" data-close-modal aria-label="Close essay dialog">&times;</button>
+      <div id="essay-modal-body"></div>
     </div>
   </div>
 
   <!-- Profile Modal -->
-  <div class="modal" id="profile-modal" aria-hidden="true">
+  <div class="modal" id="profile-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Reader profile">
     <div class="modal-backdrop" data-close-modal></div>
     <div class="modal-content profile-modal-content">
-      <button class="close-modal" id="profile-close-btn">&times;</button>
+      <button type="button" class="close-modal" id="profile-close-btn" data-close-modal aria-label="Close profile dialog">&times;</button>
       <div id="profile-modal-body"></div>
     </div>
   </div>
 
   <!-- Settings Modal -->
-  <div class="modal" id="settings-modal" aria-hidden="true">
+  <div class="modal" id="settings-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Account preferences">
     <div class="modal-backdrop" data-close-modal></div>
     <div class="modal-content settings-modal-content" style="max-width: 540px;">
-      <button class="close-modal" id="settings-close-btn">&times;</button>
+      <button type="button" class="close-modal" id="settings-close-btn" data-close-modal aria-label="Close settings dialog">&times;</button>
       <div class="section-kicker">PREFERENCES</div>
       <h2 class="modal-title">Account Settings</h2>
       <form id="settings-form" class="settings-form" style="margin-top: 1.5rem;">
         <div class="form-group">
           <label for="settings-name" class="form-label">Full Name</label>
-          <input type="text" id="settings-name" class="form-input" placeholder="John Doe" required>
+          <input type="text" id="settings-name" class="form-input" placeholder="Jane Reader" required>
         </div>
         <div class="form-group">
           <label for="settings-email" class="form-label">Email Address</label>
@@ -819,7 +785,7 @@
         </div>
         <div class="form-group">
           <label for="settings-address" class="form-label">Default Shipping Address</label>
-          <textarea id="settings-address" class="form-input" rows="3" placeholder="Apartment, Street, City, Pincode"></textarea>
+          <textarea id="settings-address" class="form-input" rows="3" maxlength="1000" placeholder="Apartment, Street, City, Pincode"></textarea>
         </div>
         <button type="submit" class="btn btn-editorial-primary btn-full">Save Changes</button>
       </form>
@@ -827,10 +793,10 @@
   </div>
 
   <!-- Wishlist Modal -->
-  <div class="modal" id="wishlist-modal" aria-hidden="true">
+  <div class="modal" id="wishlist-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Reading wishlist">
     <div class="modal-backdrop" data-close-modal></div>
     <div class="modal-content wishlist-modal-content" style="max-width: 800px;">
-      <button class="close-modal" id="wishlist-close-btn">&times;</button>
+      <button type="button" class="close-modal" id="wishlist-close-btn" data-close-modal aria-label="Close wishlist dialog">&times;</button>
       <div class="section-kicker">SAVED TITLES</div>
       <h2 class="modal-title">Your Reading Wishlist</h2>
       <div id="wishlist-body" style="margin-top: 1.5rem;"></div>
@@ -841,18 +807,15 @@
   <div class="modal" id="quick-view-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="qv-title">
     <div class="modal-backdrop" data-close-modal></div>
     <div class="modal-content quick-view-modal-content">
-      <button class="close-modal" id="quick-view-close-btn" data-close-modal aria-label="Close Quick View dialog">&times;</button>
+      <button type="button" class="close-modal" id="quick-view-close-btn" data-close-modal aria-label="Close Quick View dialog">&times;</button>
       <div id="quick-view-body"></div>
     </div>
   </div>
 
-  <!-- =====================================================================
-       LUXURY PUBLISHING FOOTER (Part 25)
-       ===================================================================== -->
+  <!-- FOOTER -->
   <footer class="site-footer">
     <div class="container">
       <div class="footer-top-grid">
-        <!-- Brand Statement Column -->
         <div class="footer-brand-col">
           <div class="brand-logo footer-logo">
             <div class="brand-monogram">
@@ -870,14 +833,13 @@
             BookHaven is an independent literary bookstore dedicated to the craft of reading. We curate books that endure, delight, and challenge the human imagination.
           </p>
           <div class="footer-brand-interactive">
-            <button class="replay-intro-btn" id="replay-intro-btn" title="Replay the BookHaven brand opening animation">
+            <button type="button" class="replay-intro-btn" id="replay-intro-btn" title="Replay the BookHaven brand opening animation">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
               <span>Replay Brand Intro</span>
             </button>
           </div>
         </div>
 
-        <!-- Navigation Columns -->
         <div class="footer-links-col">
           <h4 class="footer-col-title">Catalogue</h4>
           <ul class="footer-links">
@@ -891,13 +853,13 @@
         </div>
 
         <div class="footer-links-col">
-          <h4 class="footer-col-title">Editorial & House</h4>
+          <h4 class="footer-col-title">Editorial &amp; House</h4>
           <ul class="footer-links">
             <li><a href="#journal">The BookHaven Journal</a></li>
             <li><a href="#categories">Aisle Directory</a></li>
-            <li><a href="#home">Our Curators</a></li>
-            <li><a href="#home">Book packaging</a></li>
-            <li><a href="#home">Literary Circles</a></li>
+            <li><a href="#bestsellers">Our Curators</a></li>
+            <li><a href="#offers">Book Packaging</a></li>
+            <li><a href="#journal">Literary Circles</a></li>
           </ul>
         </div>
 
@@ -907,16 +869,15 @@
             <li><a href="#" data-action="orders">Track an Order</a></li>
             <li><a href="#" data-action="profile">Reader Account</a></li>
             <li><a href="#" data-action="wishlist">Reading Wishlist</a></li>
-            <li><a href="#home">Courier Delivery</a></li>
-            <li><a href="#home">Privacy & Terms</a></li>
+            <li><a href="#offers">Courier Delivery</a></li>
+            <li><a href="#home">Privacy &amp; Terms</a></li>
           </ul>
         </div>
 
-        <!-- Newsletter Column -->
         <div class="footer-newsletter-col">
           <h4 class="footer-col-title">The BookHaven Letter</h4>
           <p class="footer-newsletter-desc">Thoughtful recommendations, rare finds, and literary reflections delivered occasionally to your inbox.</p>
-          <form class="footer-newsletter-form" id="newsletter-form" onsubmit="event.preventDefault(); showNotification('Thank you for joining our literary letter.'); this.reset();">
+          <form class="footer-newsletter-form" id="newsletter-form" onsubmit="event.preventDefault(); showNotification('Thank you — newsletter signup is saved for preview.', 'info'); this.reset();">
             <input type="email" placeholder="Your email address" class="newsletter-input" required />
             <button type="submit" class="btn btn-editorial-primary btn-newsletter">Subscribe</button>
           </form>
@@ -937,8 +898,8 @@
   <div id="toast-container" class="toast-container"></div>
 
   <!-- Scripts -->
-  <script src="script.js?v=14"></script>
-  <script src="api.js?v=14"></script>
+  <script src="script.js?v=40"></script>
+  <script src="api.js?v=28"></script>
 </body>
 
 </html>

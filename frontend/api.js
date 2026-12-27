@@ -1,122 +1,167 @@
 /**
  * BookHaven — Django REST API Integration Layer
- * ================================================
- * SINGLE SOURCE OF TRUTH: This file is the exclusive owner of all book
- * data fetching. window.books, window.trendingBooks, and window.offers
- * are populated ONLY here, always with cache:'no-store' to guarantee
- * every page load reflects the latest state of the live DRF database.
- *
- * DO NOT read from a local static array in script.js as a fallback.
- * If this fetch fails, show an empty/error state — not stale data.
- *
- * Backend: Django REST Framework at http://127.0.0.1:8000
- * Auth: Clerk (https://clerk.com) with simplejwt backend tokens.
+ * ==============================================
+ * Exclusive owner of catalog, trending, offer, and eBook fetching.
+ * Always uses cache: 'no-store' on GET requests so storefront reads
+ * reflect real-time admin changes immediately.
  */
 
 (function () {
   'use strict';
 
-  // ─── Config ───────────────────────────────────────────────────────────────────────────
   const getApiBase = () => {
     if (window.BOOKHAVEN_API_BASE) return window.BOOKHAVEN_API_BASE.replace(/\/+$/, '');
     if (window.BOOKHAVEN_API_URL) return window.BOOKHAVEN_API_URL.replace(/\/+$/, '');
     if (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
-      // Backend runs on port 8000 by default (python manage.py runserver)
       return 'http://127.0.0.1:8000/api';
     }
     return 'https://bookhaven-api-4qge.onrender.com/api';
   };
 
   let API_BASE = getApiBase();
-  const CLERK_PUBLISHABLE_KEY = 'pk_test_cmVhZHktc3RhZy0xMDIzLmNsZXJrLmFjY291bnRzLmRldiQ';
-  window.wishlist = [];
+  window.wishlist = window.wishlist || [];
 
-  // ─── Token helpers ──────────────────────────────────────────────────────────
-  // We store the simplejwt token that /api/auth/clerk-sync/ returns.
-  // All Django API calls use this token so the backend stays unchanged.
   function getToken() { return localStorage.getItem('bh_access_token'); }
   function setTokens(access, refresh) {
-    localStorage.setItem('bh_access_token', access);
-    localStorage.setItem('bh_refresh_token', refresh);
+    if (access) localStorage.setItem('bh_access_token', access);
+    if (refresh) localStorage.setItem('bh_refresh_token', refresh);
   }
   function clearTokens() {
     localStorage.removeItem('bh_access_token');
     localStorage.removeItem('bh_refresh_token');
   }
 
-  // ─── HTTP helpers ───────────────────────────────────────────────────────────
-  // ─── JWT helpers ─────────────────────────────────────────────────────────────
-  // Decode the JWT payload without verifying signature (client-side only check).
   function isTokenExpired(token) {
     try {
       const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-      // Add a 30-second buffer so we refresh slightly before actual expiry
       return Date.now() >= (payload.exp * 1000) - 30000;
     } catch (_) {
-      return true; // Treat unreadable tokens as expired
+      return true;
     }
   }
 
   let refreshPromise = null;
+  let clerkSyncPromise = null;
+
+  async function refreshAccessToken() {
+    const refreshToken = localStorage.getItem('bh_refresh_token');
+    if (!refreshToken) return null;
+    if (!refreshPromise) {
+      refreshPromise = (async () => {
+        const opts = {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh: refreshToken }),
+        };
+        let r;
+        try {
+          r = await fetch(`${API_BASE}/auth/token/refresh/`, opts);
+        } catch (networkErr) {
+          const swap = API_BASE.includes(':8000') ? [':8000', ':8001'] : (API_BASE.includes(':8001') ? [':8001', ':8000'] : null);
+          if (!swap) throw networkErr;
+          const altBase = API_BASE.replace(swap[0], swap[1]);
+          r = await fetch(`${altBase}/auth/token/refresh/`, opts);
+          API_BASE = altBase;
+        }
+        const data = await r.json().catch(() => ({}));
+        if (r.ok && data.access) {
+          setTokens(data.access, data.refresh || refreshToken);
+          return data.access;
+        }
+        return null;
+      })()
+        .catch(() => null)
+        .finally(() => { refreshPromise = null; });
+    }
+    return refreshPromise;
+  }
+
+  async function resyncWithClerk() {
+    if (!window.Clerk || !window.Clerk.user || typeof window.Clerk.session?.getToken !== 'function') {
+      return null;
+    }
+    if (!clerkSyncPromise) {
+      clerkSyncPromise = (async () => {
+        const clerkToken = await window.Clerk.session.getToken();
+        if (!clerkToken) return null;
+        const opts = {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ clerk_token: clerkToken }),
+        };
+        let syncRes;
+        try {
+          syncRes = await fetch(`${API_BASE}/auth/clerk-sync/`, opts);
+        } catch (networkErr) {
+          const swap = API_BASE.includes(':8000') ? [':8000', ':8001'] : (API_BASE.includes(':8001') ? [':8001', ':8000'] : null);
+          if (!swap) throw networkErr;
+          const altBase = API_BASE.replace(swap[0], swap[1]);
+          syncRes = await fetch(`${altBase}/auth/clerk-sync/`, opts);
+          API_BASE = altBase;
+        }
+        const syncData = await syncRes.json().catch(() => ({}));
+        if (syncRes.ok && syncData.access) {
+          setTokens(syncData.access, syncData.refresh);
+          return syncData.access;
+        }
+        return null;
+      })()
+        .catch(() => null)
+        .finally(() => { clerkSyncPromise = null; });
+    }
+    return clerkSyncPromise;
+  }
+
   async function apiRequest(method, path, body = null, auth = false, isRetry = false) {
     const headers = { 'Content-Type': 'application/json' };
     if (auth) {
       const token = getToken();
       if (token) headers['Authorization'] = `Bearer ${token}`;
     }
-    const opts = { method, headers, credentials: 'include' };
-    // Never serve stale book data from the browser HTTP cache.
-    // Without this, a cached /api/books/ response would outlive an admin
-    // update and the book website would keep showing the old price/title.
+    const opts = { method, headers };
     if (method === 'GET') opts.cache = 'no-store';
-    if (body) opts.body = JSON.stringify(body);
+    if (body !== null && body !== undefined) opts.body = JSON.stringify(body);
 
     try {
-      let res = await fetch(`${API_BASE}${path}`, opts);
+      let res;
+      try {
+        res = await fetch(`${API_BASE}${path}`, opts);
+      } catch (networkErr) {
+        const swap = API_BASE.includes(':8000') ? [':8000', ':8001'] : (API_BASE.includes(':8001') ? [':8001', ':8000'] : null);
+        if (!swap) throw networkErr;
+        const altBase = API_BASE.replace(swap[0], swap[1]);
+        res = await fetch(`${altBase}${path}`, opts);
+        API_BASE = altBase;
+      }
       let data = await res.json().catch(() => ({}));
 
-      // Auto-refresh token on 401
       if (auth && res.status === 401 && !isRetry) {
-        const refreshToken = localStorage.getItem('bh_refresh_token');
-        if (refreshToken) {
-          if (!refreshPromise) {
-            refreshPromise = fetch(`${API_BASE}/auth/token/refresh/`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ refresh: refreshToken })
-            }).then(r => r.json()).catch(() => ({}));
+        let newAccess = await refreshAccessToken();
+        if (!newAccess) newAccess = await resyncWithClerk();
+        if (newAccess) {
+          opts.headers['Authorization'] = `Bearer ${newAccess}`;
+          res = await fetch(`${API_BASE}${path}`, opts);
+          data = await res.json().catch(() => ({}));
+        } else if (getToken() || localStorage.getItem('bh_refresh_token')) {
+          clearTokens();
+          localStorage.removeItem('currentUser');
+          localStorage.removeItem('bookCart');
+          localStorage.removeItem('bookOrders');
+          localStorage.removeItem('bookReviews');
+          localStorage.removeItem('bh_applied_coupon');
+          window._appliedCoupon = '';
+          if (typeof currentUser !== 'undefined') currentUser = null;
+          window.currentUser = null;
+          if (window.cart) window.cart.length = 0;
+          window.wishlist = [];
+          if (typeof ordersDB !== 'undefined' && Array.isArray(ordersDB)) ordersDB.length = 0;
+          if (typeof reviewsDB !== 'undefined' && reviewsDB && typeof reviewsDB === 'object') {
+            Object.keys(reviewsDB).forEach(k => delete reviewsDB[k]);
           }
-          const refreshData = await refreshPromise;
-          
-          if (refreshData.access) {
-             setTokens(refreshData.access, refreshData.refresh || refreshToken);
-             refreshPromise = null;
-             
-             // Retry original request with the new token
-             opts.headers['Authorization'] = `Bearer ${refreshData.access}`;
-             res = await fetch(`${API_BASE}${path}`, opts);
-             data = await res.json().catch(() => ({}));
-          } else {
-             refreshPromise = null;
-             // Refresh token is expired/invalid.
-             // If Clerk SDK is present, it will automatically call onClerkSignIn and
-             // recover the session — DON'T force-logout here, let Clerk handle it.
-             if (!window.Clerk || !window.Clerk.user) {
-               // No Clerk to recover — hard logout
-               clearTokens();
-               localStorage.removeItem('currentUser');
-               if (typeof currentUser !== 'undefined') currentUser = null;
-               window.cart = [];
-               window.wishlist = [];
-               if (typeof updateUIForLoggedOutUser === 'function') updateUIForLoggedOutUser();
-               if (typeof showNotification === 'function') showNotification('Session expired, please login again 🔐', 'info');
-             } else {
-               // Clerk is present — just clear the stale Django tokens.
-               // onClerkSignIn will fire and mint fresh ones.
-               clearTokens();
-               console.info('[BookHaven] Django token expired; waiting for Clerk to re-sync…');
-             }
-          }
+          updateWishlistUI();
+          if (typeof updateCartCount === 'function') updateCartCount();
+          if (typeof updateUIForLoggedOutUser === 'function') updateUIForLoggedOutUser();
+          if (typeof showNotification === 'function') showNotification('Session expired — please sign in again.', 'info');
         }
       }
 
@@ -126,180 +171,152 @@
       return { ok: false, status: 0, data: { detail: 'Could not connect to server.' } };
     }
   }
+  window.apiRequest = apiRequest;
 
-  // Extract first error message from DRF error response
   function extractError(data) {
+    if (typeof window.extractApiErrorMessage === 'function') {
+      return window.extractApiErrorMessage(data);
+    }
     if (!data) return 'Something went wrong.';
     if (typeof data === 'string') return data;
     if (data.error && data.error.message) return data.error.message;
     if (data.detail) return data.detail;
-    const vals = Object.values(data);
-    if (vals.length === 0) return 'Something went wrong.';
-    const first = vals[0];
-    return Array.isArray(first) ? first[0] : String(first);
+    return 'Something went wrong.';
+  }
+
+  async function fetchAllPaginated(path) {
+    const collected = [];
+    let url = path;
+    let guard = 0;
+    while (url && guard < 20) {
+      guard += 1;
+      const reqPath = url.startsWith(API_BASE) ? url.slice(API_BASE.length) : url;
+      const { ok, data } = await apiRequest('GET', reqPath);
+      if (!ok) return collected.length ? { ok: true, items: collected } : { ok: false, items: [] };
+      if (Array.isArray(data)) {
+        collected.push(...data);
+        break;
+      }
+      if (Array.isArray(data.results)) collected.push(...data.results);
+      url = data.next ? data.next.replace(/^https?:\/\/[^/]+(?=\/api\/)/, '').replace(/^\/api/, '') : null;
+    }
+    return { ok: true, items: collected };
   }
 
   // ─── Clerk Authentication ────────────────────────────────────────────────────
 
-  /**
-   * Called once after Clerk.load() resolves (Clerk JS v5+).
-   * In v5, window.Clerk itself is the fully initialized instance —
-   * Clerk.load() returns undefined, not a clerk object.
-   */
+  let clerkSignInPromise = null;
+  let lastSyncedClerkId = null;
+
   async function initClerkAuth() {
-    const clerk = window.Clerk; // v5: instance lives on window.Clerk
+    const clerk = window.Clerk;
     if (!clerk) return;
 
-    // Optional: wire Google buttons to Clerk OAuth if available
-    const googleLoginBtn = document.getElementById('google-login');
-    if (googleLoginBtn) {
-      googleLoginBtn.addEventListener('click', (e) => {
-        e.preventDefault();
-        clerk.openSignIn();
-      });
-    }
-    const googleSignupBtn = document.getElementById('google-signup');
-    if (googleSignupBtn) {
-      googleSignupBtn.addEventListener('click', (e) => {
-        e.preventDefault();
-        clerk.openSignUp();
-      });
-    }
-
-    // Listen for Clerk auth state changes (v5 API: window.Clerk.addListener)
     if (typeof clerk.addListener === 'function') {
       clerk.addListener(async ({ user }) => {
         if (user) {
           await onClerkSignIn(user);
+        } else {
+          lastSyncedClerkId = null;
         }
       });
     }
 
-    // If there is already an active session in Clerk on page load, sync to Django now
     if (clerk.user) {
       await onClerkSignIn(clerk.user);
     }
   }
 
-  /**
-   * Called when Clerk reports a signed-in user.
-   * Gets a fresh Clerk JWT → POSTs to /api/auth/clerk-sync/ → gets simplejwt tokens.
-   */
   async function onClerkSignIn(clerkUser) {
     const clerk = window.Clerk;
-    try {
-      // Get a fresh short-lived session token from Clerk
-      const clerkToken = await clerk.session.getToken();
-      if (!clerkToken) return;
+    const clerkId = clerkUser?.id || null;
+    if (clerkId && clerkId === lastSyncedClerkId && getToken()) return;
+    if (clerkSignInPromise) return clerkSignInPromise;
 
-      // Exchange it for a Django simplejwt token pair
-      const { ok, data } = await apiRequest('POST', '/auth/clerk-sync/', { clerk_token: clerkToken });
+    clerkSignInPromise = (async () => {
+      try {
+        const clerkToken = await clerk.session.getToken();
+        if (!clerkToken) return;
 
-      if (ok) {
+        const { ok, data } = await apiRequest('POST', '/auth/clerk-sync/', { clerk_token: clerkToken });
+        if (!ok) {
+          console.warn('[BookHaven] Clerk sync failed:', data);
+          if (typeof showNotification === 'function') showNotification(extractError(data), 'error');
+          return;
+        }
+
         setTokens(data.access, data.refresh);
-
-        // Build a currentUser shape compatible with script.js
-        currentUser = {
+        if (clerkId) lastSyncedClerkId = clerkId;
+        const userObj = {
           ...data.user,
-          name: data.user.display_name || clerkUser.fullName || clerkUser.primaryEmailAddress?.emailAddress?.split('@')[0] || 'User',
+          name: data.user.display_name || clerkUser.fullName || clerkUser.primaryEmailAddress?.emailAddress?.split('@')[0] || 'Reader',
           email: data.user.email || clerkUser.primaryEmailAddress?.emailAddress || '',
           picture: clerkUser.imageUrl || '',
         };
-        localStorage.setItem('currentUser', JSON.stringify(currentUser));
+        if (typeof currentUser !== 'undefined') currentUser = userObj;
+        window.currentUser = userObj;
+        localStorage.setItem('currentUser', JSON.stringify(userObj));
 
-        updateUIForLoggedInUser();
+        if (typeof updateUIForLoggedInUser === 'function') updateUIForLoggedInUser();
+        if (typeof ModalManager !== 'undefined') ModalManager.close('login-modal');
 
-        // Safety net: ensure old modal is closed
-        const oldModal = document.getElementById('login-modal');
-        if (oldModal) {
-          oldModal.classList.remove('active');
-          oldModal.setAttribute('aria-hidden', 'true');
-          document.body.style.overflow = '';
-        }
-
-        showNotification(data.message || `Welcome, ${currentUser.name}! 👋`, 'success');
-        // Merge guest cart to backend before syncing
-        const guestItems = (window.cart || []).filter(i => i.id);
-        for (const item of guestItems) {
-          await apiRequest('POST', '/orders/cart/add/', {
-            book_id: item.id,
-            format: item.format || 'physical',
-            quantity: item.quantity || 1
-          }, true);
-        }
-        await syncCartFromServer();
-        await syncWishlistFromServer();
-      } else {
-        console.warn('[BookHaven] Clerk sync failed:', data);
-        showNotification('Sign-in sync failed. Please try again.', 'error');
+        await mergeGuestCartToServer();
+        await Promise.all([syncCartFromServer(), syncWishlistFromServer(), syncOrdersFromServer()]);
+      } catch (err) {
+        console.warn('[BookHaven] onClerkSignIn error:', err);
       }
-    } catch (err) {
-      console.warn('[BookHaven] onClerkSignIn error:', err);
-    }
+    })().finally(() => { clerkSignInPromise = null; });
+
+    return clerkSignInPromise;
   }
 
-  /** Called when Clerk reports a signed-out state. */
-  function onClerkSignOut() {
-    clearTokens();
-    localStorage.removeItem('currentUser');
-    currentUser = null;
-    if (window.cart) window.cart.length = 0;
-    else window.cart = [];
-    window.wishlist = [];
-    // Reset UI — reuse script.js helper if available
-    if (typeof updateUIForLoggedOutUser === 'function') {
-      updateUIForLoggedOutUser();
-    } else {
-      window.location.reload();
-    }
-  }
-
-  // Override: handleLogout — sign-out
   window.handleLogout = async function () {
     try {
-      // Blacklist the simplejwt refresh token on the Django side (best-effort)
       const refresh = localStorage.getItem('bh_refresh_token');
       if (refresh) {
-        await apiRequest('POST', '/auth/logout/', { refresh }, true);
+        await apiRequest('POST', '/auth/logout/', { refresh }, false);
       }
     } catch (_) { /* ignore */ }
 
     clearTokens();
     localStorage.removeItem('currentUser');
-    currentUser = null;
+    localStorage.removeItem('bookCart');
+    localStorage.removeItem('bookOrders');
+    localStorage.removeItem('bookReviews');
+    localStorage.removeItem('bh_applied_coupon');
+    window._appliedCoupon = '';
+    if (typeof currentUser !== 'undefined') currentUser = null;
+    window.currentUser = null;
+    if (window.cart) window.cart.length = 0;
+    else window.cart = [];
+    window.wishlist = [];
+    if (typeof ordersDB !== 'undefined' && Array.isArray(ordersDB)) ordersDB.length = 0;
+    if (typeof reviewsDB !== 'undefined' && reviewsDB && typeof reviewsDB === 'object') {
+      Object.keys(reviewsDB).forEach(k => delete reviewsDB[k]);
+    }
+    lastSyncedClerkId = null;
+    updateWishlistUI();
     if (typeof updateUIForLoggedOutUser === 'function') updateUIForLoggedOutUser();
 
-    // Sign out from Clerk if present
-    if (window.Clerk && typeof window.Clerk.signOut === 'function') {
+    if (window.Clerk && window.Clerk.user && typeof window.Clerk.signOut === 'function') {
       try { await window.Clerk.signOut(); } catch (_) {}
     }
 
-    showNotification('Logged out successfully! 👋', 'success');
+    if (typeof showNotification === 'function') showNotification('Signed out successfully.', 'success');
   };
 
-  // ─── Boot Clerk ──────────────────────────────────────────────────────────────
-  /**
-   * Clerk JS v5 loads asynchronously via <script data-clerk-publishable-key>.
-   * After the script executes, window.Clerk is available. We call Clerk.load()
-   * to fully initialize, then call initClerkAuth().
-   *
-   * NOTE: In Clerk JS v5, Clerk.load() resolves with undefined — window.Clerk
-   * itself is the initialized clerk instance.
-   */
   (function bootClerk() {
-    // Clear stale pre-Clerk localStorage sessions immediately so they don't
-    // flash a phantom avatar before Clerk's auth state is known.
-    const cachedUser = (() => { try { return JSON.parse(localStorage.getItem('currentUser') || 'null'); } catch { return null; } })();
-    const isLegacySession = cachedUser && !cachedUser.clerk_user_id && !cachedUser.email;
-    if (isLegacySession) {
-      console.info('[BookHaven] Clearing stale pre-Clerk session from localStorage.');
+    const cachedUser = (() => {
+      try { return JSON.parse(localStorage.getItem('currentUser') || 'null'); }
+      catch { return null; }
+    })();
+    if (cachedUser && !cachedUser.clerk_user_id && !cachedUser.email) {
       clearTokens();
       localStorage.removeItem('currentUser');
     }
 
-    const TIMEOUT = 10000; // 10 s
+    const TIMEOUT = 10000;
     const start = Date.now();
-
     function tryInit() {
       if (window.Clerk) {
         window.Clerk.load({
@@ -313,152 +330,136 @@
               borderRadius: '4px',
             },
           },
-        }).then(() => {
-          // v5: Clerk.load() resolves with undefined; window.Clerk IS the instance
-          console.info('%c[BookHaven] Clerk initialized', 'color:#6366f1;font-weight:bold;');
-          initClerkAuth();
-        }).catch((err) => {
-          console.error('[BookHaven] Clerk.load() failed:', err);
-        });
+        })
+          .then(() => { initClerkAuth(); })
+          .catch((err) => { console.warn('[BookHaven] Clerk.load() failed:', err); });
         return;
       }
-
-      if (Date.now() - start > TIMEOUT) {
-        console.warn('[BookHaven] Clerk SDK did not load within 10 s. Falling back to legacy auth.');
-        return;
-      }
-
-      setTimeout(tryInit, 100);
+      if (Date.now() - start > TIMEOUT) return;
+      setTimeout(tryInit, 150);
     }
-
     tryInit();
   })();
 
+  // ─── Books Service ──────────────────────────────────────────────────────────
 
-  // ─── Books override ─────────────────────────────────────────────────────────
-
-  window.BookService = {
-    async fetchAll(params = {}) {
-      const qs = new URLSearchParams(params).toString();
-      const url = `/books/${qs ? '?' + qs : ''}`;
-      const { ok, data } = await apiRequest('GET', url);
-      const bookList = ok ? (Array.isArray(data) ? data : (data.results || [])) : [];
-      return bookList.map(mapApiBook);
-    },
-    async fetchOne(id) {
-      const { ok, data } = await apiRequest('GET', `/books/${id}/`);
-      return ok ? mapApiBook(data) : null;
-    }
-  };
-
-  // Expose so script.js can trigger a live fetch-and-render.
-  window.fetchAndRenderBooks = fetchAndRenderBooks;
-
-  async function fetchAndRenderBooks(filter = 'all') {
-    const container = document.getElementById('books-container');
-    if (!container) return;
-
-    let url = '/books/';
-    if (filter === 'eBook') {
-      url += '?category=eBook';
-    } else if (filter !== 'all') {
-      url += `?category=${encodeURIComponent(filter)}`;
-    }
-
-    container.innerHTML = '<div style="text-align:center;padding:3rem;color:var(--text-secondary)">\ud83d\udcda Loading books\u2026</div>';
-
-    const params = {};
-    if (filter === 'eBook') params.ebook = true;
-    else if (filter !== 'all') params.category = filter;
-
-    const books = await window.BookService.fetchAll(params);
-    if (filter === 'all') {
-      window.books = books;
-    } else {
-      // Merge filtered books into window.books so lookups always work
-      const existing = new Set((window.books || []).map(b => b.id));
-      books.forEach(b => { if (!existing.has(b.id)) window.books.push(b); });
-    }
-    if (books && books.length > 0) {
-      container.innerHTML = books.map(book => buildBookCard(book)).join('');
-      attachCardEvents(container);
-      // Keep all other homepage sections in sync with the same fresh data.
-      if (typeof renderBestsellers === 'function') renderBestsellers('all');
-      if (typeof renderNewArrivals === 'function') renderNewArrivals();
-      if (typeof observeBookCards === 'function') observeBookCards();
-    } else {
-      // API returned empty or error — show a clear message, never fall back to
-      // stale static data (which would show wrong prices and missing new books).
-      container.innerHTML = '<div style="text-align:center;padding:3rem;color:var(--text-secondary)">\ud83d\udcda Could not load books. Please check your connection and refresh.</div>';
-    }
-  }
-
-  // Map Django API fields to the shape script.js expects
   function mapApiBook(b) {
     return {
       id: b.id,
       title: b.title,
       author: b.author,
-      price: b.price,
+      price: Number(b.price) || 0,
+      ebookPrice: b.ebook_price,
       category: b.category,
-      image: b.image_url || 'assets/book-placeholder.jpg',
-      rating: b.user_rating || b.rating,
-      reviews: b.total_reviews || b.reviews_count,
-      ebook: b.is_ebook,
-      badge: b.badge,
+      image: b.image_url || '',
+      rating: Number(b.user_rating ?? b.rating) || 4.0,
+      reviews: Number(b.total_reviews ?? b.reviews_count) || 0,
+      ebook: Boolean(b.is_ebook),
+      badge: b.badge || '',
+      description: b.description || '',
+      stock: typeof b.stock === 'number' ? b.stock : 0,
     };
   }
 
-  // Patch filter pills to use API
-  document.addEventListener('DOMContentLoaded', async () => {
-    // Load books first, then trending (trending needs window.books to be set)
-    await fetchAndRenderBooks('all');
-    await fetchAndRenderTrending();
+  window.BookService = {
+    async fetchAll(params = {}) {
+      const merged = { page_size: 200, ...params };
+      const qs = new URLSearchParams(merged).toString();
+      const { ok, items } = await fetchAllPaginated(`/books/${qs ? '?' + qs : ''}`);
+      if (!ok) return null;
+      return items.map(mapApiBook).sort((a, b) => a.id - b.id);
+    },
+    async fetchOne(id) {
+      const { ok, data } = await apiRequest('GET', `/books/${id}/`);
+      return ok ? mapApiBook(data) : null;
+    },
+  };
 
-    // Patch filter pills
-    document.querySelectorAll('.filter-pill').forEach(pill => {
-      pill.addEventListener('click', () => {
-        const cat = pill.dataset.category || 'all';
-        fetchAndRenderBooks(cat);
-      });
-    });
+  window.refreshBooksData = async function () {
+    const books = await window.BookService.fetchAll();
+    if (Array.isArray(books)) {
+      window.books = books;
+      return books;
+    }
+    return null;
+  };
 
-    // Offers from API
-    fetchAndRenderOffers();
+  window.fetchAndRenderBooks = fetchAndRenderBooks;
 
-    // eBooks section from API
-    fetchAndRenderEbooks();
+  let catalogReqSeq = 0;
 
-    // Restore session from localStorage token
-    restoreSession();
-  });
+  async function fetchAndRenderBooks(filter = 'all') {
+    const container = document.getElementById('books-container');
+    if (!container) return;
+
+    const seq = ++catalogReqSeq;
+    container.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:3rem;color:var(--text-secondary)">Loading curated catalog…</div>';
+
+    const params = {};
+    if (filter === 'eBook') params.ebook = 'true';
+    else if (filter !== 'all') params.category = filter;
+
+    const books = await window.BookService.fetchAll(params);
+    if (seq !== catalogReqSeq) return;
+    const countDisplay = document.getElementById('catalog-count-display');
+
+    if (books === null) {
+      container.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:3rem;color:var(--text-secondary)">Could not reach the BookHaven catalog. Please check your connection and refresh.</div>';
+      if (countDisplay) countDisplay.textContent = 'Catalog unavailable';
+      return;
+    }
+
+    if (filter === 'all') {
+      window.books = books;
+    } else {
+      const existing = new Set((window.books || []).map(b => b.id));
+      books.forEach(b => { if (!existing.has(b.id)) (window.books = window.books || []).push(b); });
+    }
+
+    if (books.length === 0) {
+      container.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:3rem;color:var(--text-secondary)">No volumes found in this selection.</div>';
+      if (countDisplay) countDisplay.textContent = '0 titles found';
+      return;
+    }
+
+    if (countDisplay) {
+      if (filter === 'all') countDisplay.textContent = `Showing all ${books.length} titles`;
+      else if (filter === 'eBook') countDisplay.textContent = `Showing ${books.length} eBook${books.length === 1 ? '' : 's'}`;
+      else countDisplay.textContent = `Showing ${books.length} title${books.length === 1 ? '' : 's'} in ${filter}`;
+    }
+
+    container.innerHTML = books.map(book => buildBookCard(book)).join('');
+    if (filter === 'all') {
+      if (typeof renderBestsellers === 'function') {
+        const activeTab = document.querySelector('.bestseller-tab.active');
+        renderBestsellers(activeTab ? activeTab.dataset.bestsellerTab : 'all');
+      }
+      if (typeof renderNewArrivals === 'function') renderNewArrivals();
+    }
+    if (typeof observeBookCards === 'function') observeBookCards();
+  }
 
   async function fetchAndRenderTrending() {
     const container = document.getElementById('trending-container');
     if (!container) return;
     const { ok, data } = await apiRequest('GET', '/books/trending/');
-    if (!ok || !Array.isArray(data) || data.length === 0) return;
-
+    if (!ok || !Array.isArray(data)) return;
     window.trendingBooks = data.map(t => ({
       rank: t.rank,
       bookId: t.book.id,
       weeklyChange: t.weekly_change,
       hot: t.is_hot,
-      book: mapApiBook(t.book) // Save the mapped book since we no longer sync to window.books
+      book: mapApiBook(t.book),
     }));
-
-    renderTrending();
+    if (typeof renderTrending === 'function') renderTrending();
   }
 
   async function fetchAndRenderOffers() {
     const container = document.getElementById('offers-container');
     if (!container) return;
-    const { ok, data } = await apiRequest('GET', '/books/offers/');
+    const { ok, items } = await fetchAllPaginated('/books/offers/?page_size=50');
     if (!ok) return;
-    const list = data.results || data;
-    if (!Array.isArray(list) || list.length === 0) return;
-
-    window.offers = list.map(o => ({
+    window.offers = items.map(o => ({
       gradient: o.gradient_class,
       discount: o.discount,
       title: o.title,
@@ -467,546 +468,534 @@
       expiry: o.expiry_label,
       hours: o.hours_remaining,
     }));
-
-    renderOffers();
+    if (typeof renderOffers === 'function') renderOffers();
   }
 
   async function fetchAndRenderEbooks() {
     const container = document.getElementById('ebooks-container');
     if (!container) return;
-    const { ok, data } = await apiRequest('GET', '/books/ebooks/');
+    const { ok, items } = await fetchAllPaginated('/books/ebooks/?page_size=100');
     if (!ok) return;
-    const list = data.results || data;
-    if (!Array.isArray(list)) return;
-    container.innerHTML = list.map(book => buildBookCard(mapApiBook(book))).join('');
-    attachCardEvents(container);
+    container.innerHTML = items.map(b => buildBookCard(mapApiBook(b))).join('');
+    if (typeof observeBookCards === 'function') observeBookCards();
   }
 
-  // ─── Wishlist overrides ─────────────────────────────────────────────────────
+  // Cross-tab catalog freshness sync when admin edits books
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'bh_catalog_version') {
+      const activePill = document.querySelector('.filter-pill.active');
+      fetchAndRenderBooks(activePill ? activePill.dataset.category : 'all');
+      fetchAndRenderTrending();
+      fetchAndRenderOffers();
+      fetchAndRenderEbooks();
+    }
+  });
+
+  // ─── Wishlist ───────────────────────────────────────────────────────────────
 
   window.syncWishlistFromServer = async function syncWishlistFromServer() {
     if (!getToken()) return;
     const { ok, data } = await apiRequest('GET', '/orders/wishlist/', null, true);
-    if (ok && data.items) {
+    if (ok && Array.isArray(data.items)) {
       window.wishlist = data.items;
       updateWishlistUI();
     }
-  }
+  };
 
   function updateWishlistUI() {
-    // Update the heart buttons on book cards
     document.querySelectorAll('.book-wishlist-btn').forEach(btn => {
       const bid = Number(btn.dataset.wishlistBook);
       const isWishlisted = window.wishlist.some(w => (w.book || w.id || w) == bid);
-      if (isWishlisted) {
-        btn.classList.add('active');
-        const svg = btn.querySelector('svg');
-        if (svg) svg.setAttribute('fill', 'currentColor');
-      } else {
-        btn.classList.remove('active');
-        const svg = btn.querySelector('svg');
-        if (svg) svg.setAttribute('fill', 'none');
-      }
+      btn.classList.toggle('active', isWishlisted);
+      const svg = btn.querySelector('svg');
+      if (svg) svg.setAttribute('fill', isWishlisted ? 'currentColor' : 'none');
     });
-    // Update modal wishlist buttons
     document.querySelectorAll('.wishlist-btn').forEach(btn => {
       const bid = Number(btn.dataset.wishlistBook);
       const isWishlisted = window.wishlist.some(w => (w.book || w.id || w) == bid);
       btn.style.color = isWishlisted ? '#ef4444' : 'inherit';
-      btn.innerHTML = isWishlisted ? '❤️' : '🤍';
+      btn.textContent = isWishlisted ? '♥' : '♡';
     });
-    // Re-render modal if open
-    if (window.renderWishlistItems) window.renderWishlistItems();
-    
-    updateWishlistCount();
-  }
-
-  function updateWishlistCount() {
+    if (typeof window.renderWishlistItems === 'function') window.renderWishlistItems();
     const countEl = document.getElementById('wishlist-count');
-    if (countEl) {
-      countEl.textContent = String(window.wishlist.length);
-      countEl.classList.remove('bouncing');
-      void countEl.offsetWidth; // force reflow
-      countEl.classList.add('bouncing');
-      countEl.removeEventListener('animationend', countEl._wishlistAnimEnd);
-      countEl._wishlistAnimEnd = () => countEl.classList.remove('bouncing');
-      countEl.addEventListener('animationend', countEl._wishlistAnimEnd, { once: true });
-    }
+    if (countEl) countEl.textContent = String(window.wishlist.length);
   }
 
   window.toggleWishlist = async function (bookId) {
     if (!getToken()) {
-      showNotification('Please login to use the wishlist 🔐', 'info');
-      openLogin();
+      showNotification('Please sign in to save titles to your wishlist.', 'info');
+      openLogin('login');
       return;
     }
-    const { ok, data } = await apiRequest('POST', '/orders/wishlist/toggle/', { book_id: bookId }, true);
-    if (ok) {
-      window.wishlist = data.wishlist.items;
+    const { ok, data } = await apiRequest('POST', '/orders/wishlist/toggle/', { book_id: Number(bookId) }, true);
+    if (ok && data.wishlist) {
+      window.wishlist = data.wishlist.items || [];
       updateWishlistUI();
-      showNotification(data.message, 'success');
+      showNotification(data.message || 'Wishlist updated.', 'success');
     } else {
       showNotification(extractError(data), 'error');
     }
   };
 
-  // ─── Cart overrides ─────────────────────────────────────────────────────────
+  // ─── Cart Sync & Merge ──────────────────────────────────────────────────────
 
-  window.syncCartFromServer = async function syncCartFromServer() {
-    if (!getToken()) return;
-    const { ok, data } = await apiRequest('GET', '/orders/cart/', null, true);
-    if (!ok) return;
-    // Convert server cart to local cart format with cartId and cover image
-    const newItems = (data.items || []).map(item => ({
+  function mapServerCart(items) {
+    return (items || []).map(item => ({
       _cartItemId: item.id,
       cartId: `${item.book.id}-${item.format || 'physical'}`,
       id: item.book.id,
-      title: item.book.title,
+      title: item.book.title + (item.format === 'ebook' ? ' (eBook)' : ''),
       author: item.book.author,
+      category: item.book.category,
       image: item.book.image_url || '',
       price: item.unit_price,
       format: item.format,
       quantity: item.quantity,
     }));
+  }
+
+  window.mergeGuestCartToServer = async function () {
+    if (!getToken()) return;
+    const guestItems = (window.cart || []).filter(i => i.id && !i._cartItemId);
+    let failedCount = 0;
+    for (const item of guestItems) {
+      const { ok } = await apiRequest('POST', '/orders/cart/add/', {
+        book_id: item.id,
+        format: item.format || 'physical',
+        quantity: item.quantity || 1,
+      }, true);
+      if (!ok) failedCount += 1;
+    }
+    if (failedCount > 0 && typeof showNotification === 'function') {
+      showNotification(`${failedCount} guest bag item(s) could not be synced due to stock or availability.`, 'info');
+    }
+  };
+
+  window.syncCartFromServer = async function syncCartFromServer() {
+    if (!getToken()) return;
+    const { ok, data } = await apiRequest('GET', '/orders/cart/', null, true);
+    if (!ok) return;
+    const newItems = mapServerCart(data.items);
     if (window.cart) {
       window.cart.length = 0;
       window.cart.push(...newItems);
     } else {
       window.cart = newItems;
     }
-    updateCartCount();
+    try { localStorage.setItem('bookCart', JSON.stringify(window.cart)); } catch (_) {}
+    if (typeof updateCartCount === 'function') updateCartCount();
   };
 
-  // Override: addToCart
   window.addToCart = async function (bookId, format = 'physical', quantity = 1) {
     const qty = Math.max(1, parseInt(quantity, 10) || 1);
     const cartId = `${bookId}-${format}`;
-    let myCart = window.cart || [];
-    if (!currentUser || !getToken()) {
-      // Not logged in — use API to fetch fresh book details
+    const myCart = window.cart || [];
+
+    if (!getToken()) {
       const book = await window.BookService.fetchOne(bookId);
-      if (!book) return;
+      if (!book) {
+        showNotification('Could not load book details.', 'error');
+        return;
+      }
+      if (format === 'ebook' && !book.ebook) {
+        showNotification('This title is not available as an eBook.', 'error');
+        return;
+      }
       const existing = myCart.find(c => c.cartId === cartId || (c.id == bookId && c.format === format));
+      const desiredQty = (existing ? (existing.quantity || 1) : 0) + qty;
+      if (format === 'physical' && desiredQty > book.stock) {
+        showNotification(book.stock <= 0 ? `"${book.title}" is currently out of stock.` : `Only ${book.stock} cop${book.stock === 1 ? 'y' : 'ies'} available in stock.`, 'error');
+        return;
+      }
       if (existing) {
-        existing.quantity = (existing.quantity || 1) + qty;
+        existing.quantity = desiredQty;
       } else {
         myCart.push({
           cartId,
           id: book.id,
-          title: book.title,
+          title: book.title + (format === 'ebook' ? ' (eBook)' : ''),
           author: book.author,
+          category: book.category,
           image: book.image || '',
-          price: format === 'ebook' ? Math.round((book.price || 499) * 0.6) : (book.price || 499),
+          price: format === 'ebook' ? (book.ebookPrice ?? Math.round((book.price || 0) * 0.6)) : (book.price || 0),
           format,
-          quantity: qty
+          quantity: qty,
         });
       }
-      localStorage.setItem('bookCart', JSON.stringify(myCart));
-      updateCartCount();
-      showNotification(`${book.title} added to bag! 🛒`, 'success');
+      window.cart = myCart;
+      try { localStorage.setItem('bookCart', JSON.stringify(myCart)); } catch (_) {}
+      if (typeof updateCartCount === 'function') updateCartCount();
+      showNotification(`"${book.title}" added to bag.`, 'success');
       return;
     }
-    // Logged in — sync with server
-    const { ok, data } = await apiRequest('POST', '/orders/cart/add/', { book_id: bookId, format, quantity: qty }, true);
+
+    const { ok, data } = await apiRequest('POST', '/orders/cart/add/', {
+      book_id: Number(bookId),
+      format,
+      quantity: qty,
+    }, true);
     if (ok) {
-      const newItems = (data.items || []).map(item => ({
-        _cartItemId: item.id,
-        cartId: `${item.book.id}-${item.format || 'physical'}`,
-        id: item.book.id,
-        title: item.book.title,
-        author: item.book.author,
-        image: item.book.image_url || '',
-        price: item.unit_price,
-        format: item.format,
-        quantity: item.quantity,
-      }));
+      const newItems = mapServerCart(data.items);
       if (window.cart) {
         window.cart.length = 0;
         window.cart.push(...newItems);
       } else {
         window.cart = newItems;
       }
-      localStorage.setItem('bookCart', JSON.stringify(window.cart));
-      updateCartCount();
-      const bookName = window.cart.find(c => c.id == bookId)?.title || 'Book';
-      showNotification(`${bookName} added to bag! 🛒`, 'success');
+      try { localStorage.setItem('bookCart', JSON.stringify(window.cart)); } catch (_) {}
+      if (typeof updateCartCount === 'function') updateCartCount();
+      const added = window.cart.find(c => c.id == bookId && c.format === format);
+      showNotification(`"${(added && added.title) || 'Book'}" added to bag.`, 'success');
     } else {
       showNotification(extractError(data), 'error');
     }
   };
 
-  // Intercept clicks before script.js's delegated or direct listeners
-  document.addEventListener('click', (e) => {
-    // 1. Intercept Add to Cart
-    const addBtn = e.target.closest('[data-add-to-cart]');
-    if (addBtn) {
-      e.stopPropagation(); // Prevent duplicate handling
-      const card = addBtn.closest('.book-card');
-      if (!card) return;
-      const id = Number(card.getAttribute('data-id'));
-      
-      const selectedFmtBtn = card.querySelector('.format-btn.selected');
-      const fmt = selectedFmtBtn ? selectedFmtBtn.dataset.fmt : 'physical';
-      
-      window.addToCart(id, fmt, 1);
-      
-      // Re-trigger the pulsing animation from script.js
-      addBtn.classList.remove('pulsing');
-      void addBtn.offsetWidth;
-      addBtn.classList.add('pulsing');
-      addBtn.addEventListener('animationend', () => addBtn.classList.remove('pulsing'), { once: true });
+  // Settings save handler wired cleanly from script.js
+  window.handleSettingsSave = async function () {
+    const name = (document.getElementById('settings-name')?.value || '').trim();
+    const phone = (document.getElementById('settings-phone')?.value || '').trim();
+    const address = (document.getElementById('settings-address')?.value || '').trim();
+    if (!name) return showNotification('Name cannot be empty.', 'error');
+    if (!getToken()) {
+      showNotification('Please sign in to save account settings.', 'info');
+      return;
     }
-    // 2. Intercept Logout
-    else if (e.target.closest('#logout-btn') || e.target.closest('.logout')) {
-      e.preventDefault();
-      e.stopPropagation();
-      window.handleLogout();
-    }
-  }, true); // Use capture phase to intercept BEFORE script.js's bubbling listener
-
-  // Intercept submits before script.js's direct listeners
-  document.addEventListener('submit', (e) => {
-    if (e.target.id === 'settings-form') {
-      e.preventDefault();
-      e.stopPropagation();
-      window.handleSettingsSave();
-    }
-  }, true);
-
-  // Override: executePaymentLogic
-  let apiPendingOrderBooks = [];
-  window.afterPaymentSuccess = function() {
-    closePaymentModal();
-    setTimeout(() => openReviewModal(apiPendingOrderBooks), 400);
+    const { ok, data } = await apiRequest('PUT', '/auth/me/', { name, phone, address }, true);
+    if (!ok) return showNotification(extractError(data), 'error');
+    const updated = { ...(window.currentUser || currentUser || {}), ...data, name: data.display_name || data.name || name };
+    if (typeof currentUser !== 'undefined') currentUser = updated;
+    window.currentUser = updated;
+    try { localStorage.setItem('currentUser', JSON.stringify(updated)); } catch (_) {}
+    if (typeof updateUIForLoggedInUser === 'function') updateUIForLoggedInUser();
+    if (typeof ModalManager !== 'undefined') ModalManager.close('settings-modal');
+    showNotification('Preferences updated.', 'success');
   };
 
-  window.executePaymentLogic = async function (method) {
-    // Snapshot cart NOW before anything clears it
-    const cartSnapshot = (window.cart || []).map(i => ({...i}));
-    const localTotal  = cartSnapshot.reduce((s, i) => s + (i.price || 0) * (i.quantity || 1), 0);
-    const localTxnId  = 'TXN' + Date.now().toString().slice(-10).toUpperCase();
+  // ─── Checkout & Orders ──────────────────────────────────────────────────────
 
-    if (!currentUser || !getToken()) {
-      showNotification('Please login to checkout 🔐', 'info');
-      closePaymentModal();
-      openLogin();
+  function mapServerOrder(o) {
+    return {
+      id: o.tracking_id,
+      placedAt: new Date(o.created_at).getTime(),
+      books: (o.items || []).map(i => {
+        let image = i.image_url || '';
+        if (!image) {
+          const localBook = (window.books || []).find(b => b.id === i.book);
+          image = localBook ? (localBook.image || '') : '';
+        }
+        return {
+          id: i.book || 0,
+          title: i.title,
+          author: i.author,
+          image,
+          price: i.unit_price,
+          quantity: i.quantity,
+          format: i.format,
+        };
+      }),
+      total: o.total,
+      method: o.payment_method,
+      couponCode: o.coupon_code || '',
+      discountAmount: o.discount_amount || 0,
+      isOnlinePayment: Boolean(o.payment_method && /(card|net banking|wallet|upi|razorpay)/i.test(o.payment_method)),
+      status: o.status,
+      isServerOrder: true,
+      user: (window.currentUser && window.currentUser.name) || 'Reader',
+    };
+  }
+
+  window.syncOrdersFromServer = async function () {
+    if (!getToken()) return false;
+    const { ok, data } = await apiRequest('GET', '/orders/', null, true);
+    if (!ok) return false;
+    const list = Array.isArray(data) ? data : (data.results || []);
+    if (typeof ordersDB !== 'undefined' && Array.isArray(ordersDB)) {
+      ordersDB.length = 0;
+      list.forEach(o => ordersDB.push(mapServerOrder(o)));
+      try { localStorage.setItem('bookOrders', JSON.stringify(ordersDB)); } catch (_) {}
+    }
+    return true;
+  };
+
+  let apiPendingOrderBooks = [];
+  window.afterPaymentSuccess = function () {
+    if (typeof closePaymentModal === 'function') closePaymentModal();
+    setTimeout(() => {
+      if (typeof openReviewModal === 'function') openReviewModal(apiPendingOrderBooks);
+    }, 350);
+  };
+
+  window.executePaymentLogic = async function (method, gatewayPaymentId = '', isExternalGateway = false) {
+    const cartSnapshot = (window.cart || []).map(i => ({ ...i }));
+    const totals = typeof window.computeCartTotals === 'function'
+      ? window.computeCartTotals(cartSnapshot)
+      : {
+          subtotal: cartSnapshot.reduce((s, i) => s + (i.price || 0) * (i.quantity || 1), 0),
+          discount: 0,
+          code: '',
+          shippingCost: 0,
+          finalTotal: cartSnapshot.reduce((s, i) => s + (i.price || 0) * (i.quantity || 1), 0),
+        };
+
+    const activeUser = window.currentUser || (typeof currentUser !== 'undefined' ? currentUser : null);
+    if (!activeUser || !getToken()) {
+      showNotification('Please sign in to complete checkout.', 'info');
+      if (typeof closePaymentModal === 'function') closePaymentModal();
+      if (typeof openLogin === 'function') openLogin('login');
       return;
     }
 
-    // ── Try to create the order on the backend ──────────────────────────────
-    const { ok, data } = await apiRequest('POST', '/orders/checkout/', {
-      coupon_code: '',
+    const couponToSend = totals.discount > 0 ? totals.code : '';
+    const { ok, status, data } = await apiRequest('POST', '/orders/checkout/', {
+      coupon_code: couponToSend,
       payment_method: method,
-      delivery_address: currentUser.address || '',
+      delivery_address: activeUser.address || '',
     }, true);
 
-    // ── Build the confirmation data (from backend or local fallback) ────────
-    let txnId, total, purchasedBooks, createdAt, orderStatus;
+    let txnId, total, purchasedBooks, warningBanner = '';
 
     if (ok && data.order) {
-      const order = data.order;
-      txnId          = order.tracking_id;
-      total          = order.total;
-      createdAt      = order.created_at;
-      orderStatus    = order.status;
-      purchasedBooks = order.items.map(item => ({
-        id: item.book, title: item.title, author: item.author, format: item.format,
-        price: item.unit_price, quantity: item.quantity,
-        image: item.image_url || ((window.books || []).find(b => b.id === item.book) || {}).image || ''
-      }));
-
-      // Add to ordersDB so Order History shows it immediately
-      ordersDB.unshift({
-        id: txnId,
-        placedAt: new Date(createdAt).getTime(),
-        books: purchasedBooks,
-        total, method: order.payment_method,
-        isOnlinePayment: method && (method.toLowerCase().includes('card') || method.toLowerCase().includes('net banking') || method.toLowerCase().includes('wallet') || method.toLowerCase().includes('upi')),
-        status: orderStatus,
-        user: (currentUser && currentUser.name) ? currentUser.name : 'Reader'
-      });
+      const mapped = mapServerOrder(data.order);
+      txnId = mapped.id;
+      total = mapped.total;
+      purchasedBooks = mapped.books;
+      if (typeof ordersDB !== 'undefined' && Array.isArray(ordersDB)) {
+        ordersDB.unshift(mapped);
+        try { localStorage.setItem('bookOrders', JSON.stringify(ordersDB)); } catch (_) {}
+      }
+      if (typeof window.clearAppliedCoupon === 'function') window.clearAppliedCoupon(false);
+    } else if (!isExternalGateway) {
+      // Never fake success for internal checkout failures (e.g., 400 out-of-stock / invalid coupon).
+      showNotification(extractError(data) || 'Order could not be placed. Please review your bag.', 'error');
+      if (status === 400) {
+        await window.syncCartFromServer();
+      }
+      if (status >= 400 || status === 0) {
+        if (typeof renderPaymentModal === 'function') renderPaymentModal();
+      }
+      return;
     } else {
-      // Backend failed (cart empty on server, network error, etc.)
-      // Payment already happened via gateway — STILL show confirmation.
-      // Save locally so at least localStorage has the record.
-      txnId          = localTxnId;
-      total          = localTotal;
+      // External gateway already captured payment — preserve proof for manual reconciliation.
+      txnId = gatewayPaymentId || ('RZP_' + Date.now().toString().slice(-10));
+      total = totals.finalTotal;
       purchasedBooks = cartSnapshot;
-      orderStatus    = 'active';
-      console.warn('[BookHaven] Backend checkout failed:', extractError(data), '— saving locally.');
+      warningBanner = `<div class="pay-manual-warning">Payment reference <strong>${escHtml(txnId)}</strong> was captured, but order sync failed (${escHtml(extractError(data))}). Please save this reference for manual support review.</div>`;
       if (typeof saveOrderRecord === 'function') {
-        saveOrderRecord(cartSnapshot, localTotal, localTxnId, method);
+        saveOrderRecord(cartSnapshot, total, txnId, method);
       }
     }
 
-    // ── Find eBook items ────────────────────────────────────────────────────
+    const safeTxnArg = escHtml(String(txnId || '').replace(/[^A-Za-z0-9_-]/g, ''));
     const ebookItems = purchasedBooks.filter(b => b.format === 'ebook');
     const ebookDownloadsHtml = ebookItems.length > 0 ? `
       <div class="ebook-downloads-section" style="margin-top:1.2rem;">
-        <div class="ebook-downloads-title">📱 Your eBooks are ready to download!</div>
+        <div class="ebook-downloads-title">Your eBooks are ready to download</div>
         <div class="ebook-download-list">
-          ${ebookItems.map(b => `
+          ${ebookItems.map(b => {
+            const safeBid = Number(b.id) || 0;
+            return `
             <div class="ebook-download-item">
-              <span class="ebook-download-name">📚 ${escHtml(b.title.replace(' (eBook)', ''))}</span>
-              <button class="ebook-download-btn" id="dl-${b.id}" onclick="downloadEbookPDF(${b.id})">
-                ⬇️ Download PDF
+              <span class="ebook-download-name">${escHtml((b.title || '').replace(' (eBook)', ''))}</span>
+              <button type="button" class="ebook-download-btn" id="dl-${safeBid}" onclick="downloadEbookPDF(${safeBid}, '${safeTxnArg}')">
+                Download PDF
               </button>
-            </div>`).join('')}
+            </div>`;
+          }).join('')}
         </div>
       </div>` : '';
 
-    // ── Render success confirmation ──────────────────────────────────────────
     const body = document.getElementById('payment-modal-body');
     if (body) {
-      const userEmail = (currentUser && currentUser.email) ? currentUser.email : 'your registered email';
+      const userEmail = activeUser.email || 'your registered email';
       body.innerHTML = `
         <div class="pay-success">
           <div class="pay-success-circle">✓</div>
-          <h3>Payment Successful!</h3>
-          <p style="font-size:1.1rem;font-weight:800;">₹${total.toLocaleString('en-IN')} paid</p>
+          <h3>${warningBanner ? 'Payment Captured — Sync Pending' : 'Order Confirmed'}</h3>
+          ${warningBanner}
+          <p style="font-size:1.1rem;font-weight:800;">${formatINR(total)} paid</p>
           <p>via <strong>${escHtml(method)}</strong></p>
-          <div class="txn-id">Txn ID: ${escHtml(txnId)}</div>
-          <p style="margin-top:0.8rem;font-size:0.88rem;">Order confirmation sent to <strong>${escHtml(userEmail)}</strong></p>
+          <div class="txn-id">Order Ref: ${escHtml(txnId)}</div>
+          <p style="margin-top:0.8rem;font-size:0.88rem;">Confirmation recorded for <strong>${escHtml(userEmail)}</strong></p>
           ${ebookDownloadsHtml}
           <div style="display:flex;gap:0.8rem;margin-top:1.5rem;">
-            <button class="submit-btn" style="flex:1;" onclick="closePaymentModal();openTrackingModal('${escHtml(txnId)}')">
-              📍 Track Order
-            </button>
-            <button class="submit-btn" style="flex:1;background:linear-gradient(135deg,#ec4899,#8b5cf6);" onclick="afterPaymentSuccess()">
-              ✍️ Rate Books
-            </button>
+            <button type="button" class="submit-btn" style="flex:1;" onclick="closePaymentModal();openTrackingModal('${safeTxnArg}')">Track Order</button>
+            <button type="button" class="submit-btn submit-btn-secondary" style="flex:1;" onclick="afterPaymentSuccess()">Rate Books</button>
           </div>
         </div>`;
     }
 
-    // ── Clear cart ──────────────────────────────────────────────────────────
     if (window.cart) window.cart.length = 0;
     else window.cart = [];
     localStorage.removeItem('bookCart');
     if (typeof updateCartCount === 'function') updateCartCount();
     apiPendingOrderBooks = purchasedBooks;
-
-    // ── Open confirmation modal ─────────────────────────────────────────────
     if (typeof ModalManager !== 'undefined') ModalManager.open('payment-modal');
-    if (typeof showNotification === 'function') showNotification('🎉 Payment successful! Order confirmed.', 'success');
+    showNotification(warningBanner ? 'Payment received — contact support with your reference.' : 'Order confirmed successfully.', warningBanner ? 'info' : 'success');
   };
 
-  // ─── Orders override ─────────────────────────────────────────────────────────
-
-  const originalOpenOrdersModal = window.openOrdersModal;
-  window.openOrdersModal = async function() {
+  window.openOrdersModal = async function (triggerEl) {
     if (!getToken()) {
-        openLogin();
-        return;
+      openLogin('login', triggerEl);
+      return;
     }
+    const body = document.getElementById('orders-modal-body');
+    if (body) body.innerHTML = '<div style="text-align:center;padding:2.5rem;color:var(--text-secondary)">Loading your orders…</div>';
+    if (typeof ModalManager !== 'undefined') ModalManager.open('orders-modal', triggerEl);
 
-    // Show modal immediately with loading state for better UX
-    if (typeof renderOrdersModal === 'function') renderOrdersModal();
-    if (typeof ModalManager !== 'undefined') ModalManager.open('orders-modal');
-    const ordersBody = document.getElementById('orders-list');
-    if (ordersBody) ordersBody.innerHTML = '<div style="text-align:center;padding:2rem;color:var(--text-secondary)">📦 Loading your orders…</div>';
-
-    // Fetch real orders from the API
-    const { ok, data } = await apiRequest('GET', '/orders/', null, true);
-    if (ok) {
-        const apiOrders = data.results || data;
-        if (Array.isArray(apiOrders)) {
-            // Update the global ordersDB array in script.js by modifying it in place
-            ordersDB.length = 0;
-            apiOrders.forEach(o => {
-                ordersDB.push({
-                    id: o.tracking_id,
-                    placedAt: new Date(o.created_at).getTime(),
-                    books: o.items.map(i => {
-                        // Use image_url from the API first, then fall back to window.books lookup
-                        let image = i.image_url || '';
-                        if (!image) {
-                            const localBook = (window.books || []).find(b => b.id === i.book);
-                            image = localBook ? (localBook.image || '') : '';
-                        }
-                        return {
-                            id: i.book || 0,
-                            title: i.title,
-                            author: i.author,
-                            image,
-                            price: i.unit_price,
-                            quantity: i.quantity,
-                            format: i.format
-                        };
-                    }),
-                    total: o.total,
-                    method: o.payment_method,
-                    isOnlinePayment: o.payment_method && (o.payment_method.toLowerCase().includes('card') || o.payment_method.toLowerCase().includes('net banking') || o.payment_method.toLowerCase().includes('wallet') || o.payment_method.toLowerCase().includes('upi')),
-                    status: o.status,
-                    user: (currentUser && currentUser.name) ? currentUser.name : 'Reader'
-                });
-            });
-        }
-    } else {
-        // API failed — show what we have (from localStorage), and notify user
-        if (typeof showNotification === 'function') {
-            showNotification('Could not load latest orders. Showing cached history.', 'info');
-        }
+    const synced = await window.syncOrdersFromServer();
+    if (!synced && typeof showNotification === 'function') {
+      showNotification('Could not refresh orders. Showing saved history.', 'info');
     }
-
-    // Re-render with fresh data (modal is already open)
     if (typeof renderOrdersModal === 'function') renderOrdersModal();
   };
 
-  // ─── Reviews override ───────────────────────────────────────────────────────
+  // ─── Reviews ────────────────────────────────────────────────────────────────
 
   const originalShowAllReviews = window.showAllReviews;
   window.showAllReviews = async function (bookId) {
-      const { ok, data } = await apiRequest('GET', `/reviews/?book=${bookId}`);
-      if (ok) {
-          const reviewList = Array.isArray(data) ? data : (data.results || []);
-          reviewsDB[bookId] = reviewList.map(r => ({
-              id: r.id,
-              user: r.user_name || 'Anonymous',
-              rating: r.rating,
-              text: r.text,
-              date: new Date(r.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
-          }));
-      }
-      if (originalShowAllReviews) originalShowAllReviews(bookId);
+    const bid = Number(bookId);
+    const body = document.getElementById('review-modal-body');
+    if (!Number.isFinite(bid) || bid <= 0) {
+      if (typeof showNotification === 'function') showNotification('Invalid book reference.', 'error');
+      return;
+    }
+    if (body) body.innerHTML = '<div style="text-align:center;padding:2.5rem;color:var(--text-secondary)">Loading reader reviews…</div>';
+    if (typeof ModalManager !== 'undefined') ModalManager.open('review-modal');
+
+    const { ok, data } = await apiRequest('GET', `/reviews/?book=${bid}`);
+    if (ok) {
+      const reviewList = Array.isArray(data) ? data : (data.results || []);
+      reviewsDB[bid] = reviewList.map(r => ({
+        id: r.id,
+        user: r.user_name || 'Anonymous',
+        rating: r.rating,
+        text: r.text,
+        date: new Date(r.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
+      }));
+    } else if (body && typeof showNotification === 'function') {
+      showNotification('Could not refresh reader reviews.', 'info');
+    }
+    if (originalShowAllReviews) await originalShowAllReviews(bid);
   };
 
-  const originalSubmitReview = window.submitReview;
   window.submitReview = async function (bookId) {
-      if (!getToken()) {
-        showNotification('Please login to leave a review 🔐', 'info');
-        openLogin();
-        return;
-      }
-      
-      const ta = document.getElementById('review-text');
-      const text = ta ? ta.value.trim().slice(0, 500) : ''; 
-      const stars = document.querySelectorAll('#star-picker .star.selected');
-      const rating = stars.length;
-      
-      if (rating === 0) { showNotification('Please select a star rating!', 'error'); return; }
-      
-      const { ok, data } = await apiRequest('POST', '/reviews/create/', {
-        book: bookId, rating: rating, text,
-      }, true);
-      
-      if (!ok) {
-        showNotification(extractError(data), 'error');
-        return;
-      }
-      
-      showNotification('Review submitted! ⭐', 'success');
-      
-      // Call the original to advance the queue and save locally
-      if (originalSubmitReview) originalSubmitReview(bookId);
+    if (!getToken()) {
+      showNotification('Please sign in to leave a review.', 'info');
+      openLogin('login');
+      return;
+    }
+    const ta = document.getElementById('review-text');
+    const text = ta ? ta.value.trim().slice(0, 500) : '';
+    const rating = document.querySelectorAll('#star-picker .star.selected').length;
+    if (rating === 0) {
+      showNotification('Please select a star rating.', 'error');
+      return;
+    }
+    const { ok, data } = await apiRequest('POST', '/reviews/create/', {
+      book: Number(bookId),
+      rating,
+      text,
+    }, true);
+    if (!ok) {
+      showNotification(extractError(data), 'error');
+      return;
+    }
+    const active = window.currentUser || (typeof currentUser !== 'undefined' ? currentUser : null);
+    if (active) {
+      active.reviews_count = (Number(active.reviews_count) || 0) + 1;
+      try { localStorage.setItem('currentUser', JSON.stringify(active)); } catch (_) {}
+    }
+    showNotification('Review submitted — pending moderation.', 'success');
+    if (typeof window.advanceReviewQueue === 'function') window.advanceReviewQueue();
   };
 
-  // ─── Session restore ─────────────────────────────────────────────────────────
-  // Clerk's addListener (set up in initClerkAuth) is the authoritative session
-  // source and runs automatically on page load.
-  // restoreSession() provides a fast, optimistic UI restore from the localStorage
-  // cache so the avatar/name appear instantly — before Clerk's async check completes.
+  // ─── Session Restore ────────────────────────────────────────────────────────
+
   async function restoreSession() {
     const cachedUser = localStorage.getItem('currentUser');
     if (!cachedUser) {
       if (typeof updateUIForLoggedOutUser === 'function') updateUIForLoggedOutUser();
       return;
     }
-
     try {
-      currentUser = JSON.parse(cachedUser);
-      if (currentUser && (currentUser.name || currentUser.email)) {
-        if (typeof updateUIForLoggedInUser === 'function') updateUIForLoggedInUser();
+      const parsed = JSON.parse(cachedUser);
+      if (!parsed || (!parsed.name && !parsed.email)) throw new Error('invalid');
+      if (typeof currentUser !== 'undefined') currentUser = parsed;
+      window.currentUser = parsed;
+      if (typeof updateUIForLoggedInUser === 'function') updateUIForLoggedInUser();
 
-        const token = getToken();
-        if (token && !isTokenExpired(token)) {
-          // Token is still valid — sync immediately for fast page-load badges
-          if (typeof window.syncCartFromServer === 'function') window.syncCartFromServer();
-          if (typeof window.syncWishlistFromServer === 'function') window.syncWishlistFromServer();
-        } else if (token) {
-          // Token has expired — skip sync now to avoid a guaranteed 401.
-          // Clerk's onClerkSignIn() will fire momentarily and re-mint a fresh
-          // Django token, then call syncCartFromServer/syncWishlistFromServer itself.
-          console.info('[BookHaven] Cached token expired — deferring sync to Clerk re-auth.');
+      let token = getToken();
+      if (token && isTokenExpired(token)) {
+        token = await refreshAccessToken();
+      }
+      if (token && !isTokenExpired(token)) {
+        const meRes = await apiRequest('GET', '/auth/me/', null, true);
+        if (meRes.ok && meRes.data && meRes.data.email) {
+          const freshUser = {
+            ...parsed,
+            ...meRes.data,
+            name: meRes.data.name || meRes.data.display_name || parsed.name || meRes.data.email.split('@')[0],
+          };
+          if (typeof currentUser !== 'undefined') currentUser = freshUser;
+          window.currentUser = freshUser;
+          try { localStorage.setItem('currentUser', JSON.stringify(freshUser)); } catch (_) {}
+          if (typeof updateUIForLoggedInUser === 'function') updateUIForLoggedInUser();
         }
-        // No token at all: Clerk's onClerkSignIn will handle everything.
-      } else {
+        if (getToken()) {
+          await Promise.all([
+            window.syncCartFromServer(),
+            window.syncWishlistFromServer(),
+            window.syncOrdersFromServer(),
+          ]);
+        }
+      } else if (!(window.Clerk && window.Clerk.user)) {
         clearTokens();
         localStorage.removeItem('currentUser');
-        currentUser = null;
+        localStorage.removeItem('bookCart');
+        localStorage.removeItem('bookOrders');
+        localStorage.removeItem('bookReviews');
+        localStorage.removeItem('bh_applied_coupon');
+        window._appliedCoupon = '';
+        if (typeof currentUser !== 'undefined') currentUser = null;
+        window.currentUser = null;
+        if (window.cart) window.cart.length = 0;
+        window.wishlist = [];
+        if (typeof ordersDB !== 'undefined' && Array.isArray(ordersDB)) ordersDB.length = 0;
+        if (typeof reviewsDB !== 'undefined' && reviewsDB && typeof reviewsDB === 'object') {
+          Object.keys(reviewsDB).forEach(k => delete reviewsDB[k]);
+        }
+        updateWishlistUI();
+        if (typeof updateCartCount === 'function') updateCartCount();
         if (typeof updateUIForLoggedOutUser === 'function') updateUIForLoggedOutUser();
       }
     } catch (_) {
       clearTokens();
       localStorage.removeItem('currentUser');
-      currentUser = null;
+      if (typeof currentUser !== 'undefined') currentUser = null;
+      window.currentUser = null;
       if (typeof updateUIForLoggedOutUser === 'function') updateUIForLoggedOutUser();
     }
   }
 
+  document.addEventListener('DOMContentLoaded', async () => {
+    await Promise.all([
+      fetchAndRenderBooks('all'),
+      fetchAndRenderTrending(),
+      fetchAndRenderOffers(),
+      fetchAndRenderEbooks(),
+    ]);
+    restoreSession();
+  });
 
-  // ─── Helper: attach card events after dynamic render ────────────────────────
-
-  function attachCardEvents(container) {
-    // Quick-view buttons
-    container.querySelectorAll('[data-quick-view]').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const card = btn.closest('.book-card');
-        if (!card) return;
-        const bookId = parseInt(card.dataset.id, 10);
-        if (window.showQuickView) window.showQuickView(bookId, btn);
-        else if (window.openQuickView) window.openQuickView(bookId, btn);
-      });
-    });
-    // Add to cart buttons
-    container.querySelectorAll('[data-add-to-cart]').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const card = btn.closest('.book-card');
-        if (!card) return;
-        const bookId = parseInt(card.dataset.id, 10);
-        const fmtBtn = card.querySelector('.format-btn.selected');
-        const fmt = fmtBtn ? fmtBtn.dataset.fmt : 'physical';
-        window.addToCart(bookId, fmt, 1);
-      });
-    });
-    // Format toggle buttons
-    container.querySelectorAll('.format-btn').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const card = btn.closest('.book-card');
-        if (!card) return;
-        card.querySelectorAll('.format-btn').forEach(b => b.classList.remove('selected'));
-        btn.classList.add('selected');
-      });
-    });
-    // See-all-reviews buttons
-    container.querySelectorAll('[data-see-reviews]').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const bookId = parseInt(btn.dataset.seeReviews, 10);
-        if (window.openReviewModal) window.openReviewModal(bookId, btn);
-      });
-    });
-  }
-
-  // ─── Status indicator ───────────────────────────────────────────────────────
-
-  // Show a subtle badge indicating backend connection status
   async function checkBackendHealth() {
     try {
       const res = await fetch(`${API_BASE}/books/?page_size=1`, { signal: AbortSignal.timeout(3000) });
-      if (res.ok) {
-        console.info('%c✅ BookHaven Django API connected', 'color: #10b981; font-weight: bold;');
-      } else {
-        console.warn('%c⚠️ BookHaven Django API responded with error', 'color: #f59e0b;');
-      }
+      if (res.ok) console.info('%cBookHaven API connected', 'color: #10b981; font-weight: bold;');
+      else console.warn('BookHaven API responded with status', res.status);
     } catch {
-      console.warn('%c❌ BookHaven Django API offline — using static data', 'color: #ef4444; font-weight: bold;');
+      console.warn('BookHaven API is currently unreachable.');
     }
   }
-
   checkBackendHealth();
-
 })();

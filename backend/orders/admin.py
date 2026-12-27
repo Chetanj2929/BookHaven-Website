@@ -1,5 +1,6 @@
-from django.contrib import admin
+from django.contrib import admin, messages
 from .models import Cart, CartItem, Order, OrderItem
+from .services import InsufficientStockError, transition_order_status
 
 
 class CartItemInline(admin.TabularInline):
@@ -28,3 +29,13 @@ class OrderAdmin(admin.ModelAdmin):
     list_editable = ('status',)
     inlines = [OrderItemInline]
     ordering = ('-created_at',)
+
+    def save_model(self, request, obj, form, change):
+        if change and 'status' in form.changed_data:
+            prev_status = Order.objects.filter(pk=obj.pk).values_list('status', flat=True).first()
+            try:
+                transition_order_status(obj.pk, obj.status)
+            except InsufficientStockError as exc:
+                obj.status = prev_status
+                self.message_user(request, str(exc), level=messages.ERROR)
+        super().save_model(request, obj, form, change)

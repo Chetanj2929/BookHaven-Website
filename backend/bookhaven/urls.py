@@ -1,10 +1,14 @@
 """BookHaven URL Configuration"""
 
+import os
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import path, include, re_path
 from django.conf import settings
 from django.conf.urls.static import static
+from django.views.static import serve
 from .health import health_check, root_index
+
+frontend_dir = os.path.join(settings.BASE_DIR.parent, 'frontend')
 
 urlpatterns = [
     # Root & Health checks
@@ -21,23 +25,15 @@ urlpatterns = [
     path('api/orders/', include('orders.urls')),
     path('api/reviews/', include('reviews.urls')),
     path('api/admin/', include('bookhaven.admin_urls')),
-]
 
-from django.views.static import serve
-import os
-
-frontend_dir = os.path.join(settings.BASE_DIR.parent, 'frontend')
-
-urlpatterns += [
+    # Storefront Admin Console HTML entry points
     path('admin.html', serve, {'document_root': frontend_dir, 'path': 'admin.html'}),
     path('admin-login.html', serve, {'document_root': frontend_dir, 'path': 'admin-login.html'}),
-    path('', serve, {'document_root': frontend_dir, 'path': 'index.html'}),
+    path('bookhaven-admin.html', serve, {'document_root': frontend_dir, 'path': 'bookhaven-admin.html'}),
 ]
 
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
-    # Serve other static files in debug mode
-    from django.urls import re_path
     urlpatterns += [
-        re_path(r'^(?P<path>.*\.(html|js|css|mp4|jpg|png|svg|ico))$', serve, {'document_root': frontend_dir}),
+        re_path(r'^(?P<path>.*\.(html|js|css|mp4|jpg|jpeg|webp|png|svg|ico))$', serve, {'document_root': frontend_dir}),
     ]

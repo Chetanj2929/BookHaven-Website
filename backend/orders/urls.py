@@ -8,12 +8,12 @@ urlpatterns = [
     path('cart/update/<int:item_id>/', views.CartUpdateView.as_view(), name='cart-update'),
     path('cart/remove/<int:item_id>/', views.CartRemoveView.as_view(), name='cart-remove'),
     path('cart/clear/', views.CartClearView.as_view(), name='cart-clear'),
+    # Wishlist (must appear before <str:order_id>/ so it is never shadowed)
+    path('wishlist/', views.WishlistView.as_view(), name='wishlist'),
+    path('wishlist/toggle/', views.WishlistToggleView.as_view(), name='wishlist-toggle'),
     # Orders
     path('', views.OrderListView.as_view(), name='order-list'),
     path('checkout/', views.CheckoutView.as_view(), name='order-checkout'),
-    path('<int:order_id>/', views.OrderDetailView.as_view(), name='order-detail'),
-    path('<int:order_id>/cancel/', views.OrderCancelView.as_view(), name='order-cancel'),
-    # Wishlist
-    path('wishlist/', views.WishlistView.as_view(), name='wishlist'),
-    path('wishlist/toggle/', views.WishlistToggleView.as_view(), name='wishlist-toggle'),
+    path('<str:order_id>/', views.OrderDetailView.as_view(), name='order-detail'),
+    path('<str:order_id>/cancel/', views.OrderCancelView.as_view(), name='order-cancel'),
 ]

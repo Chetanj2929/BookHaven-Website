@@ -8,6 +8,9 @@ os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'bookhaven.settings')
 django.setup()
 
 from django.test import Client
+from books.models import Book
+from users.models import User
+from rest_framework_simplejwt.tokens import RefreshToken
 
 client = Client()
 
@@ -60,28 +63,39 @@ assert res.status_code == 400
 assert res.json().get('success') is False
 assert res.json().get('error', {}).get('code') == 'VALIDATION_ERROR'
 
-# 9. Admin Book Update Endpoint Check (JWT Auth)
-from users.models import User
-from rest_framework_simplejwt.tokens import RefreshToken
-
-admin_user, _ = User.objects.get_or_create(email='admin_test@bookhaven.com', defaults={'is_staff': True, 'is_superuser': True})
-admin_user.is_staff = True
-admin_user.save()
-token = str(RefreshToken.for_user(admin_user).access_token)
-
-res = client.patch(
-    '/api/admin/books/1/',
-    data={'title': 'Sapiens: Test Update'},
-    content_type='application/json',
-    HTTP_AUTHORIZATION=f'Bearer {token}'
+# 9. Admin Book Update Endpoint Check (restores original title in finally)
+book1 = Book.objects.get(pk=1)
+original_title = book1.title
+admin_user, created_admin = User.objects.get_or_create(
+    email='admin_test@bookhaven.com',
+    defaults={'username': 'admin_test', 'is_staff': True, 'is_superuser': True},
 )
-print(f"PATCH /api/admin/books/1/ -> status: {res.status_code}, updated title: {res.json().get('title') if res.status_code==200 else res.content}")
-assert res.status_code == 200, f"Expected 200, got {res.status_code}"
+if created_admin:
+    admin_user.set_unusable_password()
+    admin_user.save()
+elif not admin_user.is_staff:
+    admin_user.is_staff = True
+    admin_user.save(update_fields=['is_staff'])
 
-# 10. Verify GET /api/books/1/ reflects updated title
-res = client.get('/api/books/1/')
-print(f"GET /api/books/1/ after update -> title: {res.json().get('title')}")
-assert res.json().get('title') == 'Sapiens: Test Update'
+token = str(RefreshToken.for_user(admin_user).access_token)
+try:
+    res = client.patch(
+        '/api/admin/books/1/',
+        data={'title': 'Sapiens: Test Update'},
+        content_type='application/json',
+        HTTP_AUTHORIZATION=f'Bearer {token}'
+    )
+    print(f"PATCH /api/admin/books/1/ -> status: {res.status_code}, updated title: {res.json().get('title') if res.status_code == 200 else res.content}")
+    assert res.status_code == 200, f"Expected 200, got {res.status_code}"
+
+    # 10. Verify GET /api/books/1/ reflects updated title immediately
+    res = client.get('/api/books/1/')
+    print(f"GET /api/books/1/ after update -> title: {res.json().get('title')}")
+    assert res.json().get('title') == 'Sapiens: Test Update'
+finally:
+    Book.objects.filter(pk=1).update(title=original_title)
+    if created_admin:
+        admin_user.delete()
 
 print("=" * 60)
 print("ALL LOCAL ENDPOINT TESTS PASSED SUCCESSFULLY! [OK]")

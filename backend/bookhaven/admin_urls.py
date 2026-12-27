@@ -2,6 +2,7 @@ from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from books.admin_views import AdminBookViewSet
 from .admin_views import (
+    AdminStatsView,
     AdminOrderListView,
     AdminOrderStatusView,
     AdminReviewListView,
@@ -14,6 +15,9 @@ router = DefaultRouter()
 router.register(r'books', AdminBookViewSet, basename='admin-book')
 
 urlpatterns = [
+    # Dashboard Stats
+    path('stats/', AdminStatsView.as_view(), name='admin-stats'),
+
     # Books (ViewSet provides /books/ and /books/<pk>/)
     path('', include(router.urls)),
 

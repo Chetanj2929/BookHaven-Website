@@ -63,7 +63,6 @@
     font-size: 0.82rem; padding: 10px 12px; border-radius: 7px; margin-bottom: 16px;
   }
   .error.active { display: block; }
-  .foot { text-align: center; font-size: 0.78rem; color: var(--slate); margin-top: 20px; }
   .spinner {
     display: none; width: 15px; height: 15px; border: 2px solid rgba(255,255,255,0.35);
     border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite;
@@ -103,35 +102,60 @@
     </div>
   </form>
 
-<script src="admin-api.js"></script>
+<script src="admin-api.js?v=6"></script>
 <script>
-  // If already signed in with a valid admin session, skip straight to the dashboard.
-  (async () => {
-    if (BookHavenAdmin.isAuthenticated()) {
-      try {
-        const user = await BookHavenAdmin.fetchMe();
-        if (BookHavenAdmin.isAdminUser(user)) {
-          location.href = new URLSearchParams(location.search).get('next') || 'admin.html';
-        }
-      } catch {
-        BookHavenAdmin.tokens.clear();
-      }
+  function getSafeNextUrl() {
+    const raw = new URLSearchParams(location.search).get('next');
+    if (!raw) return 'admin.html';
+    const trimmed = raw.trim();
+    if (
+      !trimmed ||
+      trimmed.startsWith('//') ||
+      trimmed.startsWith('\\') ||
+      trimmed.includes('\\') ||
+      /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed) ||
+      /(?:^|\/)admin-login\.html(?:$|[?#])/i.test(trimmed)
+    ) {
+      return 'admin.html';
     }
-  })();
+    return trimmed;
+  }
 
   const form = document.getElementById('login-form');
   const errorBox = document.getElementById('error-box');
   const submitBtn = document.getElementById('submit-btn');
   const pwInput = document.getElementById('password');
 
-  document.getElementById('show-pw').addEventListener('change', (e) => {
-    pwInput.type = e.target.checked ? 'text' : 'password';
-  });
-
   function showError(msg) {
     errorBox.textContent = msg;
     errorBox.classList.add('active');
   }
+
+  if (new URLSearchParams(location.search).get('error') === 'unauthorized') {
+    showError('This account does not have admin access.');
+  }
+
+  // If already signed in with a valid admin session, skip straight to the dashboard.
+  let loginInProgress = false;
+  (async () => {
+    if (BookHavenAdmin.isAuthenticated()) {
+      try {
+        const user = await BookHavenAdmin.fetchMe();
+        if (loginInProgress) return;
+        if (BookHavenAdmin.isAdminUser(user)) {
+          location.href = getSafeNextUrl();
+        } else {
+          BookHavenAdmin.tokens.clear();
+        }
+      } catch {
+        if (!loginInProgress) BookHavenAdmin.tokens.clear();
+      }
+    }
+  })();
+
+  document.getElementById('show-pw').addEventListener('change', (e) => {
+    pwInput.type = e.target.checked ? 'text' : 'password';
+  });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -140,23 +164,30 @@
     const password = pwInput.value;
     if (!email || !password) { showError('Enter your email and password.'); return; }
 
+    loginInProgress = true;
     submitBtn.disabled = true;
     submitBtn.classList.add('loading');
     try {
       const user = await BookHavenAdmin.login(email, password);
       if (!BookHavenAdmin.isAdminUser(user)) {
+        loginInProgress = false;
         BookHavenAdmin.tokens.clear();
         showError('This account does not have admin access.');
         return;
       }
-      const next = new URLSearchParams(location.search).get('next');
-      location.href = next || 'admin.html';
+      location.href = getSafeNextUrl();
     } catch (err) {
-      if (err.message && err.message.toLowerCase().includes('token')) {
+      loginInProgress = false;
+      const detailMsg = err.details && typeof err.details === 'object'
+        ? Object.values(err.details).flat().map(String).find(Boolean)
+        : '';
+      if (detailMsg) {
+        showError(detailMsg);
+      } else if (err.message && err.message.toLowerCase().includes('token')) {
         BookHavenAdmin.tokens.clear();
         showError('Incorrect email or password.');
       } else if (err.code === 'AUTHENTICATION_REQUIRED' || err.status === 401 || err.status === 400) {
-        showError('Incorrect email or password.');
+        showError(err.message && err.message !== 'Invalid input data.' ? err.message : 'Incorrect email or password.');
       } else if (err.code === 'NETWORK_ERROR') {
         showError('Could not reach the server. Check your connection and try again.');
       } else {

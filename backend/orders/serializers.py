@@ -1,11 +1,13 @@
 from rest_framework import serializers
-from .models import Cart, CartItem, Order, OrderItem, Wishlist, WishlistItem
+from books.models import Book
 from books.serializers import BookSerializer
+from .models import Cart, CartItem, Order, OrderItem, Wishlist, WishlistItem
 
 
 class CartItemSerializer(serializers.ModelSerializer):
     book = BookSerializer(read_only=True)
-    book_id = serializers.IntegerField(write_only=True)
+    book_id = serializers.IntegerField(write_only=True, min_value=1, max_value=2147483647)
+    quantity = serializers.IntegerField(min_value=1, max_value=99, default=1)
     unit_price = serializers.ReadOnlyField()
     subtotal = serializers.ReadOnlyField()
 
@@ -14,23 +16,27 @@ class CartItemSerializer(serializers.ModelSerializer):
         fields = ('id', 'book', 'book_id', 'quantity', 'format', 'unit_price', 'subtotal', 'added_at')
 
     def validate_book_id(self, value):
-        from books.models import Book
         if not Book.objects.filter(id=value, is_active=True).exists():
             raise serializers.ValidationError('Book not found.')
         return value
 
     def validate(self, data):
-        # If ebook format requested, verify book supports ebook
-        from books.models import Book
         book_id = data.get('book_id')
         fmt = data.get('format', 'physical')
-        if book_id and fmt == 'ebook':
+        qty = data.get('quantity', 1)
+        if book_id:
             try:
-                book = Book.objects.get(id=book_id)
+                book = Book.objects.get(id=book_id, is_active=True)
             except Book.DoesNotExist:
-                raise serializers.ValidationError({'format': 'Book not found.'})
-            if not book.is_ebook:
-                raise serializers.ValidationError({'format': 'This book is not available as eBook.'})
+                raise serializers.ValidationError({'book_id': 'Book not found.'})
+            if fmt == 'ebook':
+                if not book.is_ebook:
+                    raise serializers.ValidationError({'format': 'This book is not available as an eBook.'})
+            else:
+                if book.stock <= 0:
+                    raise serializers.ValidationError({'quantity': f'"{book.title}" is currently out of stock.'})
+                if qty > book.stock:
+                    raise serializers.ValidationError({'quantity': f'Only {book.stock} cop{"y" if book.stock == 1 else "ies"} of "{book.title}" available in stock.'})
         return data
 
 
@@ -75,9 +81,10 @@ class OrderSerializer(serializers.ModelSerializer):
 
 class CheckoutSerializer(serializers.Serializer):
     """Validates checkout payload from frontend."""
-    delivery_address = serializers.CharField(required=False, allow_blank=True)
+    delivery_address = serializers.CharField(required=False, allow_blank=True, max_length=1000)
     coupon_code = serializers.CharField(required=False, allow_blank=True, max_length=30)
     payment_method = serializers.CharField(required=False, default='UPI', max_length=50)
+
 
 class WishlistItemSerializer(serializers.ModelSerializer):
     book_details = serializers.SerializerMethodField()
@@ -88,8 +95,8 @@ class WishlistItemSerializer(serializers.ModelSerializer):
         extra_kwargs = {'book': {'read_only': True}}
 
     def get_book_details(self, obj):
-        from books.serializers import BookSerializer
         return BookSerializer(obj.book).data
+
 
 class WishlistSerializer(serializers.ModelSerializer):
     items = WishlistItemSerializer(many=True, read_only=True)

@@ -1,6 +1,6 @@
 """
 Management command to seed the BookHaven database with books, trending data, and offers.
-Mirrors the hardcoded data from frontend/script.js exactly.
+Mirrors the curated catalog in frontend/script.js.
 
 Usage:
     python manage.py seed_books
@@ -23,7 +23,8 @@ BOOKS_DATA = [
     {"id": 9,  "title": "The Hobbit",                           "author": "J.R.R. Tolkien",        "price": 450, "category": "Fiction",   "image_url": "assets/book-9-the-hobbit.jpg", "rating": 4.8, "reviews_count": 21345, "is_ebook": False, "badge": "Classic"},
     {"id": 10, "title": "Dune",                                 "author": "Frank Herbert",         "price": 599, "category": "Sci-Fi",   "image_url": "assets/book-10-dune.jpg", "rating": 4.8, "reviews_count": 31200, "is_ebook": True,  "badge": "Epic"},
     {"id": 11, "title": "Thinking, Fast and Slow",              "author": "Daniel Kahneman",       "price": 549, "category": "Self-Help", "image_url": "assets/book-11-thinking-fast-and-slow.jpg", "rating": 4.6, "reviews_count": 14500, "is_ebook": True,  "badge": "Bestseller"},
-    {"id": 12, "title": "To Kill a Mockingbird",                "author": "Harper Lee",            "price": 325, "category": "Classics",  "image_url": "assets/book-12-to-kill-a-mockingbird.jpg", "rating": 4.7, "reviews_count": 22100, "is_ebook": True,  "badge": "Classic"},
+    # Leave image_url blank until genuine artwork is supplied (bundled file was wrong cover).
+    {"id": 12, "title": "To Kill a Mockingbird",                "author": "Harper Lee",            "price": 325, "category": "Classics",  "image_url": "", "rating": 4.7, "reviews_count": 22100, "is_ebook": True,  "badge": "Classic"},
     {"id": 13, "title": "The Da Vinci Code",                    "author": "Dan Brown",             "price": 449, "category": "Mystery",   "image_url": "assets/book-13-the-da-vinci-code.jpg", "rating": 4.4, "reviews_count": 19800, "is_ebook": True,  "badge": "Thriller"},
     {"id": 14, "title": "Gone Girl",                            "author": "Gillian Flynn",         "price": 399, "category": "Mystery",   "image_url": "assets/book-14-gone-girl.jpg", "rating": 4.3, "reviews_count": 16300, "is_ebook": True,  "badge": "Bestseller"},
     {"id": 15, "title": "The Martian",                          "author": "Andy Weir",             "price": 499, "category": "Sci-Fi",   "image_url": "assets/book-15-the-martian.jpg", "rating": 4.7, "reviews_count": 18700, "is_ebook": True,  "badge": "Award Winner"},
@@ -57,7 +58,7 @@ OFFERS_DATA = [
     {"gradient_class": "offer-card-1", "discount": "30% OFF",  "title": "Classics Collection",  "description": "On all classic literature books. Perfect for bookworms!",          "code": "CLASSIC30",    "expiry_label": "3 days",   "hours_remaining": 71},
     {"gradient_class": "offer-card-2", "discount": "₹150 OFF", "title": "Self-Help Bundle",      "description": "Buy any 2 self-help books and get ₹150 off your total.",           "code": "SELFHELP150",  "expiry_label": "1 day",    "hours_remaining": 23},
     {"gradient_class": "offer-card-3", "discount": "25% OFF",  "title": "eBook Special",         "description": "All eBooks at 25% off — read instantly on any device!",           "code": "EBOOK25",      "expiry_label": "5 days",   "hours_remaining": 119},
-    {"gradient_class": "offer-card-4", "discount": "FREE",     "title": "Delivery Offer",        "description": "Free delivery on all orders above ₹499. No code needed.",          "code": "AUTO APPLIED", "expiry_label": "Always",   "hours_remaining": None},
+    {"gradient_class": "offer-card-4", "discount": "FREE",     "title": "Delivery Offer",        "description": "Free delivery on all orders of ₹999 or more. No code needed.",     "code": "AUTO APPLIED", "expiry_label": "Always",   "hours_remaining": None},
     {"gradient_class": "offer-card-5", "discount": "40% OFF",  "title": "New User Deal",         "description": "First order? Get a massive 40% off any single book!",             "code": "NEWREADER40",  "expiry_label": "7 days",   "hours_remaining": 167},
     {"gradient_class": "offer-card-6", "discount": "₹200 OFF", "title": "Weekend Sale",          "description": "This weekend only — spend ₹800 or more and save ₹200!",           "code": "WEEKEND200",   "expiry_label": "2 days",   "hours_remaining": 47},
 ]
@@ -81,17 +82,16 @@ class Command(BaseCommand):
             Book.objects.all().delete()
             self.stdout.write(self.style.WARNING('  Cleared all books, trending, offers.'))
 
-        # Seed books
         books_created = 0
         books_updated = 0
         for data in BOOKS_DATA:
             book_id = data.pop('id')
             data.setdefault('stock', 15)
-            book, created = Book.objects.update_or_create(
+            _, created = Book.objects.update_or_create(
                 id=book_id,
                 defaults=data,
             )
-            data['id'] = book_id  # restore for reuse
+            data['id'] = book_id
             if created:
                 books_created += 1
             else:
@@ -101,7 +101,6 @@ class Command(BaseCommand):
             f'[Books] {books_created} created, {books_updated} updated'
         ))
 
-        # Seed trending
         trending_created = 0
         for t in TRENDING_DATA:
             try:
@@ -116,7 +115,6 @@ class Command(BaseCommand):
 
         self.stdout.write(self.style.SUCCESS(f'[Trending] {trending_created} entries seeded'))
 
-        # Seed offers
         Offer.objects.all().delete()
         for offer in OFFERS_DATA:
             Offer.objects.create(**offer)
