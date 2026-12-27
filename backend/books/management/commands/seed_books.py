@@ -8,6 +8,8 @@ Usage:
 """
 
 from django.core.management.base import BaseCommand
+from django.core.management.color import no_style
+from django.db import connection
 from books.models import Book, TrendingBook, Offer
 
 
@@ -73,51 +75,74 @@ class Command(BaseCommand):
             action='store_true',
             help='Clear existing data before seeding.',
         )
+        parser.add_argument(
+            '--if-empty',
+            action='store_true',
+            help='Seed only when tables are empty (safe for automated deploy builds).',
+        )
 
     def handle(self, *args, **options):
-        if options['clear']:
+        if_empty = options['if_empty']
+        if options['clear'] and not if_empty:
             self.stdout.write('Clearing existing data...')
             TrendingBook.objects.all().delete()
             Offer.objects.all().delete()
             Book.objects.all().delete()
             self.stdout.write(self.style.WARNING('  Cleared all books, trending, offers.'))
 
-        books_created = 0
-        books_updated = 0
-        for data in BOOKS_DATA:
-            book_id = data.pop('id')
-            data.setdefault('stock', 15)
-            _, created = Book.objects.update_or_create(
-                id=book_id,
-                defaults=data,
-            )
-            data['id'] = book_id
-            if created:
-                books_created += 1
-            else:
-                books_updated += 1
+        seed_books = (not if_empty) or (not Book.objects.exists())
+        seed_offers = (not if_empty) or (not Offer.objects.exists())
 
-        self.stdout.write(self.style.SUCCESS(
-            f'[Books] {books_created} created, {books_updated} updated'
-        ))
-
-        trending_created = 0
-        for t in TRENDING_DATA:
-            try:
-                book = Book.objects.get(id=t['book_id'])
-                TrendingBook.objects.update_or_create(
-                    book=book,
-                    defaults={'rank': t['rank'], 'weekly_change': t['weekly_change'], 'is_hot': t['is_hot']},
+        if seed_books:
+            books_created = 0
+            books_updated = 0
+            for data in BOOKS_DATA:
+                book_id = data['id']
+                defaults = {k: v for k, v in data.items() if k != 'id'}
+                defaults.setdefault('stock', 15)
+                _, created = Book.objects.update_or_create(
+                    id=book_id,
+                    defaults=defaults,
                 )
-                trending_created += 1
-            except Book.DoesNotExist:
-                self.stdout.write(self.style.WARNING(f"  Book id={t['book_id']} not found for trending."))
+                if created:
+                    books_created += 1
+                else:
+                    books_updated += 1
 
-        self.stdout.write(self.style.SUCCESS(f'[Trending] {trending_created} entries seeded'))
+            self.stdout.write(self.style.SUCCESS(
+                f'[Books] {books_created} created, {books_updated} updated'
+            ))
 
-        Offer.objects.all().delete()
-        for offer in OFFERS_DATA:
-            Offer.objects.create(**offer)
+            trending_created = 0
+            for t in TRENDING_DATA:
+                try:
+                    book = Book.objects.get(id=t['book_id'])
+                    TrendingBook.objects.update_or_create(
+                        book=book,
+                        defaults={'rank': t['rank'], 'weekly_change': t['weekly_change'], 'is_hot': t['is_hot']},
+                    )
+                    trending_created += 1
+                except Book.DoesNotExist:
+                    self.stdout.write(self.style.WARNING(f"  Book id={t['book_id']} not found for trending."))
 
-        self.stdout.write(self.style.SUCCESS(f'[Offers] {len(OFFERS_DATA)} seeded'))
+            self.stdout.write(self.style.SUCCESS(f'[Trending] {trending_created} entries seeded'))
+        else:
+            self.stdout.write('[Books] Skipping (--if-empty and catalog already has rows).')
+
+        if seed_offers:
+            if not if_empty:
+                Offer.objects.all().delete()
+            for offer in OFFERS_DATA:
+                Offer.objects.create(**offer)
+            self.stdout.write(self.style.SUCCESS(f'[Offers] {len(OFFERS_DATA)} seeded'))
+        else:
+            self.stdout.write('[Offers] Skipping (--if-empty and offers already exist).')
+
+        # Reset DB primary-key sequences after explicit ID inserts (critical on PostgreSQL).
+        sequence_sql = connection.ops.sequence_reset_sql(no_style(), [Book, TrendingBook, Offer])
+        if sequence_sql:
+            with connection.cursor() as cursor:
+                for sql in sequence_sql:
+                    cursor.execute(sql)
+
         self.stdout.write(self.style.SUCCESS('BookHaven database seeded successfully!'))

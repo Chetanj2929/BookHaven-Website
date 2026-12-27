@@ -7,7 +7,7 @@ services:
     plan: free
     branch: main
     rootDir: backend
-    buildCommand: "pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate"
+    buildCommand: "pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate && python manage.py seed_books --if-empty"
     startCommand: "gunicorn bookhaven.wsgi:application -c gunicorn.conf.py"
     healthCheckPath: /api/health/
     autoDeploy: true
